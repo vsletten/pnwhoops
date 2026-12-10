@@ -6,9 +6,10 @@ import { getAudienceSummary } from "@/lib/analytics";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Data Sources & Sync Status — PNW Hoops",
+  title: "Data Sources & Sync Status",
   description:
-    "Live Phase 0 data source audit, sync run history, and youth privacy commitments for PNW Hoops.",
+    "Live Phase 0 data source audit, sync run history, privacy-first traffic snapshot, and youth privacy commitments for PNW Hoops.",
+  alternates: { canonical: "/status" },
 };
 
 const SOURCE_AUDIT = [

@@ -6,9 +6,10 @@ import { SponsorInquiryForm } from "@/components/SponsorInquiryForm";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Local Sponsors & Media Kit — PNW Hoops (pnwhoops.ai)",
+  title: "Local Sponsors & Media Kit",
   description:
     "Sponsor Washington & Puget Sound youth basketball families on pnwhoops.ai (with optional pnwsoccer.ai dual-sport bundle) — clean regional cards, zero ad clutter, monthly impression & click reports.",
+  alternates: { canonical: "/sponsors" },
 };
 
 export default function SponsorsPage() {

@@ -16,8 +16,58 @@ export default function HomePage() {
   );
   const stats = getHomeStats();
 
+  const today = new Date().toISOString().slice(0, 10);
+  const upcomingForLd = tournaments.filter((t) => t.end_date >= today).slice(0, 15);
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        name: "PNW Hoops",
+        alternateName: "Washington & Puget Sound Youth Basketball Hub",
+        url: "https://pnwhoops.ai",
+        description:
+          "Independent directory of Washington & Puget Sound Girls and Boys youth basketball tournaments, multi-court gym guides, winter HS feeder leagues, and verified AAU clubs.",
+      },
+      {
+        "@type": "ItemList",
+        name: "Upcoming 2026–27 Washington Youth Basketball Tournaments",
+        itemListElement: upcomingForLd.map((t, idx) => ({
+          "@type": "ListItem",
+          position: idx + 1,
+          item: {
+            "@type": "SportsEvent",
+            name: t.name,
+            sport: "Basketball",
+            startDate: t.start_date,
+            endDate: t.end_date,
+            eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+            eventStatus: "https://schema.org/EventScheduled",
+            url: t.schedule_url || t.registration_url || "https://pnwhoops.ai/",
+            description: `${t.genders} Grades ${t.grades} · ${t.divisions} · ${t.summary}`,
+            organizer: {
+              "@type": "Organization",
+              name: t.operator_name,
+            },
+            location: {
+              "@type": "Place",
+              name: t.venue_name,
+              address: {
+                "@type": "PostalAddress",
+                addressLocality: t.city,
+                addressRegion: t.state,
+                addressCountry: "US",
+              },
+            },
+          },
+        })),
+      },
+    ],
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-7 space-y-6">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       {/* Arena Hero */}
       <section className="glass-panel court-grid rounded-2xl p-5 sm:p-7 relative overflow-hidden border-amber-500/25">
         <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-400 via-emerald-400 to-cyan-400" />

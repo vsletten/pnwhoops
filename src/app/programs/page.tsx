@@ -6,9 +6,10 @@ import { SponsorSlot } from "@/components/SponsorSlot";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "WA Youth Basketball Clubs, Academies & HS Feeders — PNW Hoops",
+  title: "WA Youth Basketball Clubs, Academies & HS Feeders",
   description:
     "Verified directory of Washington Girls & Boys AAU travel clubs (NW Blazers, FOH Seattle, Seattle Rotary, WA Supreme, LocalHoops, Seattle Select), training academies, and KingCo/WESCO/South Sound HS feeder programs.",
+  alternates: { canonical: "/programs" },
 };
 
 export default function ProgramsPage() {

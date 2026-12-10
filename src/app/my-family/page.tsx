@@ -5,9 +5,10 @@ import { MyFamilyClient } from "@/components/MyFamilyClient";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "My Family Basketball Schedule — PNW Hoops",
+  title: "My Family Basketball Schedule",
   description:
-    "Pin your kids' Girls & Boys tournaments, AAU clubs, and HS feeder programs into one combined .ics calendar feed with cross-device Sync Link.",
+    "Pin your kids' Girls & Boys tournaments, AAU clubs, and HS feeder programs into one combined .ics calendar feed with cross-device Sync Link and optional Google/Microsoft cloud sync.",
+  alternates: { canonical: "/my-family" },
 };
 
 export default function MyFamilyPage() {

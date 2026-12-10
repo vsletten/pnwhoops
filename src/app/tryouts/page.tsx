@@ -7,9 +7,10 @@ import { SponsorSlot } from "@/components/SponsorSlot";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "WA Youth Basketball Tryouts Calendar (Girls & Boys) — PNW Hoops",
+  title: "Washington Youth Basketball Tryouts Calendar (Girls & Boys)",
   description:
     "Seasonal tryout windows for Washington Girls & Boys AAU travel clubs (Spring/Summer) and KingCo/WESCO/South Sound HS feeder select programs (Fall/Winter).",
+  alternates: { canonical: "/tryouts" },
 };
 
 export default function TryoutsPage() {

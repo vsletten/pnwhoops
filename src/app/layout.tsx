@@ -5,9 +5,53 @@ import { Navbar } from "@/components/Navbar";
 import { AnalyticsBeacon } from "@/components/AnalyticsBeacon";
 
 export const metadata: Metadata = {
-  title: "PNW Hoops — Washington & Puget Sound Youth Basketball Hub",
+  metadataBase: new URL("https://pnwhoops.ai"),
+  title: {
+    default: "PNW Hoops — Washington & Puget Sound Youth Basketball Hub",
+    template: "%s | PNW Hoops",
+  },
   description:
-    "Girls & Boys youth basketball tournament finder, Puget Sound multi-court gym guides (Pacific Courts, EBC, Bellevue College, NW Sports Hub), winter HS feeder leagues (ETL, WESCO), and verified WA AAU clubs.",
+    "Girls & Boys youth basketball tournament finder for Washington & Puget Sound (Grades 3rd–12th): WA State Qualifiers, Tourney Machine & Exposure brackets, Pacific Courts & NW Sports Hub gym guides, Eastside Travel League (ETL), WESCO feeders, and verified WA AAU clubs.",
+  keywords: [
+    "Washington youth basketball tournaments",
+    "Puget Sound youth basketball",
+    "Seattle AAU basketball",
+    "Pacific Courts Newcastle basketball",
+    "NW Sports Hub Centralia basketball",
+    "Eastside Travel League basketball",
+    "WESCO youth basketball league",
+    "Washington middle school basketball championship",
+    "Seattle girls AAU basketball",
+    "Bellevue youth basketball tournaments",
+  ],
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: "https://pnwhoops.ai",
+    siteName: "PNW Hoops",
+    title: "PNW Hoops — Washington & Puget Sound Youth Basketball Hub",
+    description:
+      "Every Washington Girls & Boys youth basketball tournament, WA State Qualifier, Puget Sound gym guide (parking & gate fees), winter HS feeder league, and verified AAU club in one hub.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "PNW Hoops — Washington & Puget Sound Youth Basketball Hub",
+    description:
+      "Girls & Boys youth basketball tournaments, Puget Sound gym guides, ETL/WESCO feeder leagues & WA AAU clubs (Grades 3rd–12th).",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-snippet": -1,
+      "max-image-preview": "large",
+    },
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

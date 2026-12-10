@@ -6,9 +6,10 @@ import { SponsorSlot } from "@/components/SponsorSlot";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Puget Sound Winter Select & HS Feeder Basketball Leagues — PNW Hoops",
+  title: "Puget Sound Winter Select & HS Feeder Basketball Leagues",
   description:
-    "Explore Washington's winter high school feeder & select basketball leagues for Girls & Boys grades 3–8: Eastside Travel League (ETL), Cascade B, WESCO, South End Feeder, PEAK, and LocalHoops.",
+    "Explore Washington's winter high school feeder & select basketball leagues for Girls & Boys grades 3–8: Eastside Travel League (ETL), Cascade B, WESCO Youth Basketball League, South End Feeder, PEAK, and LocalHoops.",
+  alternates: { canonical: "/leagues" },
 };
 
 export default function LeaguesPage() {

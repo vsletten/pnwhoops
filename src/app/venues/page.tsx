@@ -6,9 +6,10 @@ import { googleMapsUrl } from "@/lib/venues";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Puget Sound Basketball Gyms & Multi-Court Hubs — PNW Hoops",
+  title: "Puget Sound Basketball Gyms & Multi-Court Guides",
   description:
-    "Know-before-you-go guides for Pacific Courts, Eastside Basketball Club, Bellevue College, NW Sports Hub (Centralia), Mount Si HS, Auburn Riverside HS, and more WA basketball venues.",
+    "Know-before-you-go guides for Pacific Courts (Newcastle), Eastside Basketball Club (Redmond), Bellevue College, NW Sports Hub (Centralia), Mount Si HS, Auburn Riverside HS, and more WA basketball venues.",
+  alternates: { canonical: "/venues" },
 };
 
 export default function VenuesDirectoryPage() {

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -19,6 +20,25 @@ import { googleMapsUrl, platformLabel } from "@/lib/venues";
 import { SponsorSlot } from "@/components/SponsorSlot";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const detail = getVenueDetail(slug);
+  if (!detail) return { title: "Basketball Gym Guide" };
+  const { venue, tournaments } = detail;
+  const title = `${venue.name} (${venue.city}, ${venue.state}) Basketball Gym Guide`;
+  const description = `${venue.name} (${venue.address}, ${venue.city}, ${venue.state}) — ${venue.court_count} courts, parking tips, spectator gate fees, nearby coffee/food, and ${tournaments.length} tracked 2026–27 youth basketball tournaments.`;
+  return {
+    title,
+    description,
+    alternates: { canonical: `/venues/${venue.slug}` },
+    openGraph: {
+      title: `${title} | PNW Hoops`,
+      description,
+      url: `https://pnwhoops.ai/venues/${venue.slug}`,
+    },
+  };
+}
 
 function formatDateRange(startIso: string, endIso: string): string {
   const s = new Date(`${startIso}T12:00:00Z`);
@@ -42,8 +62,42 @@ export default async function VenueDetailPage({ params }: { params: Promise<{ sl
   const today = new Date().toISOString().slice(0, 10);
   const upcomingCount = tournaments.filter((t) => t.end_date >= today).length;
 
+  const venueJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "SportsActivityLocation",
+    name: venue.name,
+    url: `https://pnwhoops.ai/venues/${venue.slug}`,
+    description: `${venue.court_count}-court youth basketball venue in ${venue.city}, ${venue.state}. ${venue.amenities_notes}`,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: venue.address,
+      addressLocality: venue.city,
+      addressRegion: venue.state,
+      addressCountry: "US",
+    },
+    ...(venue.lat && venue.lng
+      ? {
+          geo: {
+            "@type": "GeoCoordinates",
+            latitude: venue.lat,
+            longitude: venue.lng,
+          },
+        }
+      : {}),
+    event: tournaments.slice(0, 10).map((t) => ({
+      "@type": "SportsEvent",
+      name: t.name,
+      sport: "Basketball",
+      startDate: t.start_date,
+      endDate: t.end_date,
+      eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+      organizer: { "@type": "Organization", name: t.operator_name },
+    })),
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(venueJsonLd) }} />
       <div className="flex items-center gap-3 text-xs font-semibold">
         <Link href="/venues" className="text-slate-400 hover:text-amber-300 inline-flex items-center gap-1">
           <ArrowLeft className="w-3.5 h-3.5" /> Back to Puget Sound Gym Guides
