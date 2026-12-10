@@ -5,6 +5,7 @@ import {
   getProviderConfig,
   getPublicOrigin,
   OAUTH_TX_COOKIE,
+  sanitizeRelativeNext,
   SESSION_COOKIE,
   upsertOAuthUser,
   type OAuthProvider,
@@ -23,7 +24,7 @@ function decodeJwtPayload(jwt?: string): Record<string, unknown> {
 
 export async function GET(req: Request, context: { params: Promise<{ provider: string }> }) {
   const { provider } = await context.params;
-  const origin = getPublicOrigin(req);
+  const origin = getPublicOrigin();
 
   if (provider !== "google" && provider !== "microsoft") {
     return NextResponse.redirect(`${origin}/my-family?auth_error=invalid_provider`);
@@ -111,7 +112,7 @@ export async function GET(req: Request, context: { params: Promise<{ provider: s
 
     const user = upsertOAuthUser({ provider: provider as OAuthProvider, sub, email, displayName });
     const { rawToken, expiresAt } = createUserSession(user.id);
-    const nextPath = tx.next && tx.next.startsWith("/") && !tx.next.startsWith("//") ? tx.next : "/my-family";
+    const nextPath = sanitizeRelativeNext(tx.next, "/my-family");
     const sep = nextPath.includes("?") ? "&" : "?";
 
     const res = NextResponse.redirect(`${origin}${nextPath}${sep}signed_in=1`);

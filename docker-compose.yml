@@ -9,4 +9,6 @@ services:
     environment:
       - NODE_ENV=production
       - PNW_HOOPS_DB_PATH=/app/data/pnw-hoops.db
-      - SYNC_SECRET=${SYNC_SECRET:-change-me-in-prod}
+      - SYNC_SECRET=${SYNC_SECRET:-}
+      - TRUST_PROXY=${TRUST_PROXY:-0}
+      - PUBLIC_ORIGIN=${PUBLIC_ORIGIN:-http://localhost:3457}

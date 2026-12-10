@@ -19,7 +19,8 @@ services:
       - PNW_HOOPS_DB_PATH=/app/data/pnw-hoops.db
       - AMX_SENDER_BUNDLE=/app/secrets/hoops-watchdog.json
       - FEEDBACK_ALERT_TO=${FEEDBACK_ALERT_TO:-}
-      - SYNC_SECRET=${SYNC_SECRET:-pnwhoops-local-cron}
+      - SYNC_SECRET=${SYNC_SECRET:-}
+      - TRUST_PROXY=1
       - PUBLIC_ORIGIN=${PUBLIC_ORIGIN:-https://pnwhoops.ai}
       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
       - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}

@@ -11,11 +11,12 @@ export async function GET(_req: Request, context: { params: Promise<{ slug: stri
   }
 
   const ics = buildTournamentIcs(tournament);
+  const safeFilename = tournament.slug.replace(/[^a-z0-9-]/gi, "") || "tournament";
   return new NextResponse(ics, {
     status: 200,
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
-      "Content-Disposition": `attachment; filename="${tournament.slug}.ics"`,
+      "Content-Disposition": `attachment; filename="${safeFilename}.ics"`,
       "Cache-Control": "public, max-age=1800",
     },
   });

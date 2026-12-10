@@ -11,7 +11,11 @@
     "sync:seed": "tsx src/scripts/sync.ts seed",
     "sync:live": "tsx src/scripts/sync.ts live",
     "sponsors": "tsx src/scripts/sponsors.ts",
+    "test:security": "tsx src/scripts/security-check.ts",
     "lint": "tsc --noEmit"
+  },
+  "overrides": {
+    "postcss": "^8.5.34"
   },
   "dependencies": {
     "lucide-react": "^0.511.0",

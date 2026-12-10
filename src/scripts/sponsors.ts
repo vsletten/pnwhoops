@@ -41,6 +41,10 @@ if (cmd === "list") {
     );
     process.exit(1);
   }
+  if (!/^https?:\/\//i.test(url.trim())) {
+    console.error("Invalid --url: must start with http:// or https://");
+    process.exit(1);
+  }
   const slug = flags.slug || slugify(name);
   const regions = flags.regions || "*";
   const slot = flags.slot || "hub_banner";

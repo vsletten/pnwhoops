@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { sendAmxEmail } from "@/lib/amx-mailer";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 const ALLOWED_CATEGORIES = new Set([
   "Bug Report",
@@ -8,25 +9,14 @@ const ALLOWED_CATEGORIES = new Set([
   "Missing Club / Feeder",
   "Tournament / Gym Update",
 ]);
-const RATE_WINDOW_MS = 10 * 60 * 1000;
-const RATE_MAX = 5;
-const ipHits = new Map<string, number[]>();
 
-function isRateLimited(ip: string): boolean {
-  const now = Date.now();
-  const prev = (ipHits.get(ip) || []).filter((ts) => now - ts < RATE_WINDOW_MS);
-  if (prev.length >= RATE_MAX) {
-    ipHits.set(ip, prev);
-    return true;
-  }
-  prev.push(now);
-  ipHits.set(ip, prev);
-  return false;
-}
+const FEEDBACK_LIMIT = {
+  windowMs: 10 * 60 * 1000,
+  maxPerIp: 5,
+  maxGlobal: 30,
+};
 
 export async function POST(req: Request) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "local";
-
   let body: Record<string, unknown>;
   try {
     body = await req.json();
@@ -38,7 +28,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, id: 0 });
   }
 
-  if (isRateLimited(ip)) {
+  const rl = checkRateLimit("feedback", req, FEEDBACK_LIMIT);
+  if (!rl.allowed) {
     return NextResponse.json(
       { error: "Too many submissions in a short time. Please wait a few minutes and try again." },
       { status: 429 }
@@ -93,7 +84,8 @@ export async function POST(req: Request) {
       amxTask = res.taskToken;
       emailStatus = "sent";
     } catch (err) {
-      emailStatus = `saved-only: ${err instanceof Error ? err.message : String(err)}`;
+      emailStatus = "saved-only";
+      console.error("[feedback] AMX send failed:", err);
     }
   }
 

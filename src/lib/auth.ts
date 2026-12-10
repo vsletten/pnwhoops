@@ -15,15 +15,58 @@ export const SESSION_COOKIE = "pnwhoops_session";
 export const OAUTH_TX_COOKIE = "pnwhoops_oauth_tx";
 const SESSION_TTL_DAYS = 30;
 
-export function getPublicOrigin(req?: Request): string {
-  const configured = process.env.PUBLIC_ORIGIN?.trim().replace(/\/+$/, "");
-  if (configured) return configured;
-  if (req) {
-    const proto = req.headers.get("x-forwarded-proto") || "https";
-    const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
-    if (host) return `${proto}://${host}`;
+const PROD_FALLBACK_ORIGIN = "https://pnwhoops.ai";
+const DEV_FALLBACK_ORIGIN = "http://localhost:3457";
+
+/**
+ * Returns the canonical public origin without ever trusting request Host or
+ * X-Forwarded-* headers (preventing open redirect and OAuth redirect_uri poisoning).
+ */
+export function getPublicOrigin(): string {
+  const configured = process.env.PUBLIC_ORIGIN?.trim();
+  if (configured) {
+    try {
+      const parsed = new URL(configured);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        return parsed.origin;
+      }
+    } catch {
+      // Ignore malformed PUBLIC_ORIGIN and fall back to strict constant
+    }
   }
-  return "https://pnwhoops.ai";
+  return process.env.NODE_ENV === "production" ? PROD_FALLBACK_ORIGIN : DEV_FALLBACK_ORIGIN;
+}
+
+/**
+ * Strictly validates an internal post-login redirect path (relative single-slash only).
+ */
+export function sanitizeRelativeNext(raw: string | null | undefined, fallback = "/my-family"): string {
+  if (!raw) return fallback;
+  const trimmed = raw.trim();
+  if (
+    !trimmed.startsWith("/") ||
+    trimmed.startsWith("//") ||
+    trimmed.startsWith("/\\") ||
+    /[\r\n\\]/.test(trimmed)
+  ) {
+    return fallback;
+  }
+  return trimmed;
+}
+
+/**
+ * Strictly validates an external http(s) redirect URL (used by /go/[slug] and sponsor CLI).
+ */
+export function isSafeHttpUrl(raw: string | null | undefined): boolean {
+  if (!raw) return false;
+  const trimmed = raw.trim();
+  if (!/^https?:\/\//i.test(trimmed)) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
 }
 
 export function getEnabledProviders(): { google: boolean; microsoft: boolean } {

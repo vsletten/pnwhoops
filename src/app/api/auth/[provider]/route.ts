@@ -5,6 +5,7 @@ import {
   getProviderConfig,
   getPublicOrigin,
   OAUTH_TX_COOKIE,
+  sanitizeRelativeNext,
   type OAuthProvider,
 } from "@/lib/auth";
 
@@ -14,7 +15,7 @@ export async function GET(req: Request, context: { params: Promise<{ provider: s
     return NextResponse.json({ error: "Unsupported auth provider" }, { status: 400 });
   }
 
-  const origin = getPublicOrigin(req);
+  const origin = getPublicOrigin();
   const cfg = getProviderConfig(provider as OAuthProvider, origin);
   if (!cfg.clientId || !cfg.clientSecret) {
     return NextResponse.redirect(`${origin}/my-family?auth_error=provider_not_configured`);
@@ -24,8 +25,7 @@ export async function GET(req: Request, context: { params: Promise<{ provider: s
   const { verifier, challenge } = createPkcePair();
 
   const reqUrl = new URL(req.url);
-  const rawNext = reqUrl.searchParams.get("next") || "/my-family";
-  const safeNext = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/my-family";
+  const safeNext = sanitizeRelativeNext(reqUrl.searchParams.get("next"), "/my-family");
 
   const authParams = new URLSearchParams({
     client_id: cfg.clientId,

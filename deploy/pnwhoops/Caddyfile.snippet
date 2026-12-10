@@ -16,5 +16,9 @@ pnwhoops.ai {
 		-Server
 	}
 
-	reverse_proxy pnwhoops:3457
+	reverse_proxy pnwhoops:3457 {
+		header_up X-Real-IP {remote_host}
+		header_up -X-Forwarded-For
+		header_up X-Forwarded-For {remote_host}
+	}
 }

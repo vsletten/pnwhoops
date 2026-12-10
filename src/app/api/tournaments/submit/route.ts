@@ -1,26 +1,16 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { sendAmxEmail } from "@/lib/amx-mailer";
+import { isSafeHttpUrl } from "@/lib/auth";
+import { checkRateLimit } from "@/lib/rate-limit";
 
-const RATE_WINDOW_MS = 10 * 60 * 1000;
-const RATE_MAX = 6;
-const ipHits = new Map<string, number[]>();
-
-function isRateLimited(ip: string): boolean {
-  const now = Date.now();
-  const prev = (ipHits.get(ip) || []).filter((ts) => now - ts < RATE_WINDOW_MS);
-  if (prev.length >= RATE_MAX) {
-    ipHits.set(ip, prev);
-    return true;
-  }
-  prev.push(now);
-  ipHits.set(ip, prev);
-  return false;
-}
+const SUBMIT_LIMIT = {
+  windowMs: 10 * 60 * 1000,
+  maxPerIp: 6,
+  maxGlobal: 30,
+};
 
 export async function POST(req: Request) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "local";
-
   let body: Record<string, unknown>;
   try {
     body = await req.json();
@@ -33,14 +23,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, id: 0 });
   }
 
-  if (isRateLimited(ip)) {
+  const rl = checkRateLimit("tournaments-submit", req, SUBMIT_LIMIT);
+  if (!rl.allowed) {
     return NextResponse.json(
       { error: "Too many submissions in a short time. Please wait a few minutes and try again." },
       { status: 429 }
     );
   }
 
-  const submissionType = body.submissionType === "tryout" || body.submissionType === "program" ? body.submissionType : "tournament";
+  const submissionType =
+    body.submissionType === "tryout" || body.submissionType === "program" ? body.submissionType : "tournament";
   const title = typeof body.title === "string" ? body.title.trim().slice(0, 140) : "";
   const hostOrg = typeof body.hostOrg === "string" ? body.hostOrg.trim().slice(0, 140) : "";
   const startDate = typeof body.startDate === "string" ? body.startDate.trim().slice(0, 32) : "";
@@ -48,7 +40,8 @@ export async function POST(req: Request) {
   const venueCity = typeof body.venueCity === "string" ? body.venueCity.trim().slice(0, 160) : "";
   const genders = typeof body.genders === "string" ? body.genders.trim().slice(0, 40) : "Boys & Girls";
   const grades = typeof body.grades === "string" ? body.grades.trim().slice(0, 60) : "";
-  const websiteUrl = typeof body.websiteUrl === "string" ? body.websiteUrl.trim().slice(0, 300) : "";
+  const rawWebsiteUrl = typeof body.websiteUrl === "string" ? body.websiteUrl.trim().slice(0, 300) : "";
+  const websiteUrl = rawWebsiteUrl && isSafeHttpUrl(rawWebsiteUrl) ? rawWebsiteUrl : "";
   const contactEmail = typeof body.contactEmail === "string" ? body.contactEmail.trim().slice(0, 120) : "";
   const notes = typeof body.notes === "string" ? body.notes.trim().slice(0, 2000) : "";
 
@@ -57,6 +50,9 @@ export async function POST(req: Request) {
       { error: "Please include the tournament or program name and host organization." },
       { status: 400 }
     );
+  }
+  if (rawWebsiteUrl && !websiteUrl) {
+    return NextResponse.json({ error: "Website URL must start with http:// or https://." }, { status: 400 });
   }
 
   const db = getDb();
@@ -85,7 +81,7 @@ export async function POST(req: Request) {
   const subId = Number(insert.lastInsertRowid);
 
   let amxTask: string | null = null;
-  let emailStatus = "sent";
+  let emailStatus = "saved-local";
   const recipient = process.env.FEEDBACK_ALERT_TO?.trim();
   if (recipient) {
     try {
@@ -110,11 +106,11 @@ export async function POST(req: Request) {
         ].join("\n"),
       });
       amxTask = res.taskToken;
+      emailStatus = "sent";
     } catch (err) {
-      emailStatus = `saved-only: ${err instanceof Error ? err.message : String(err)}`;
+      emailStatus = "saved-only";
+      console.error("[tournaments/submit] AMX send failed:", err);
     }
-  } else {
-    emailStatus = "saved-local";
   }
 
   db.prepare("UPDATE tournament_submissions SET amx_task = ?, email_status = ? WHERE id = ?").run(

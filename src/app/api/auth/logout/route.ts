@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { deleteCurrentSession, getPublicOrigin, SESSION_COOKIE } from "@/lib/auth";
 
-export async function POST(req: Request) {
+export async function POST() {
   await deleteCurrentSession();
-  const origin = getPublicOrigin(req);
+  const origin = getPublicOrigin();
   const res = NextResponse.json({ ok: true });
   res.cookies.set(SESSION_COOKIE, "", {
     httpOnly: true,

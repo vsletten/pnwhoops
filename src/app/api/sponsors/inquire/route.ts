@@ -1,26 +1,15 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { sendAmxEmail } from "@/lib/amx-mailer";
+import { checkRateLimit } from "@/lib/rate-limit";
 
-const RATE_WINDOW_MS = 15 * 60 * 1000;
-const RATE_MAX = 4;
-const ipHits = new Map<string, number[]>();
-
-function isRateLimited(ip: string): boolean {
-  const now = Date.now();
-  const prev = (ipHits.get(ip) || []).filter((ts) => now - ts < RATE_WINDOW_MS);
-  if (prev.length >= RATE_MAX) {
-    ipHits.set(ip, prev);
-    return true;
-  }
-  prev.push(now);
-  ipHits.set(ip, prev);
-  return false;
-}
+const SPONSOR_LIMIT = {
+  windowMs: 15 * 60 * 1000,
+  maxPerIp: 4,
+  maxGlobal: 20,
+};
 
 export async function POST(req: Request) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "local";
-
   let body: Record<string, unknown>;
   try {
     body = await req.json();
@@ -32,7 +21,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, id: 0 });
   }
 
-  if (isRateLimited(ip)) {
+  const rl = checkRateLimit("sponsors-inquire", req, SPONSOR_LIMIT);
+  if (!rl.allowed) {
     return NextResponse.json({ error: "Too many inquiries. Please wait a few minutes." }, { status: 429 });
   }
 
@@ -88,7 +78,8 @@ export async function POST(req: Request) {
       amxTask = sent.taskToken;
       emailStatus = "sent";
     } catch (err) {
-      emailStatus = `saved-only: ${err instanceof Error ? err.message : String(err)}`;
+      emailStatus = "saved-only";
+      console.error("[sponsors] AMX lead send failed:", err);
     }
   }
 
