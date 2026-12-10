@@ -110,6 +110,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <Link href="/status" className="text-slate-400 hover:text-slate-200 transition">
                 Data &amp; Sync
               </Link>
+              <span>·</span>
+              <Link href="/privacy" className="text-slate-400 hover:text-slate-200 transition">
+                Privacy
+              </Link>
             </div>
           </div>
         </footer>
