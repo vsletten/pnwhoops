@@ -1,0 +1,35 @@
+services:
+  pnwhoops:
+    build: ./src
+    image: pnwhoops:latest
+    container_name: pnwhoops
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    cpus: 1.5
+    pids_limit: 128
+    ports:
+      - "127.0.0.1:3457:3457"
+    volumes:
+      - /opt/pnwhoops/data:/app/data
+      - /opt/pnwsoccer/secrets/soccer-watchdog.json:/app/secrets/hoops-watchdog.json:ro
+    environment:
+      - NODE_ENV=production
+      - PNW_HOOPS_DB_PATH=/app/data/pnw-hoops.db
+      - AMX_SENDER_BUNDLE=/app/secrets/hoops-watchdog.json
+      - FEEDBACK_ALERT_TO=${FEEDBACK_ALERT_TO:-}
+      - SYNC_SECRET=${SYNC_SECRET:-pnwhoops-local-cron}
+      - PUBLIC_ORIGIN=${PUBLIC_ORIGIN:-https://pnwhoops.ai}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
+      - MICROSOFT_CLIENT_ID=${MICROSOFT_CLIENT_ID:-}
+      - MICROSOFT_CLIENT_SECRET=${MICROSOFT_CLIENT_SECRET:-}
+      - MICROSOFT_TENANT_ID=${MICROSOFT_TENANT_ID:-common}
+    networks:
+      - pnwsoccer_net
+
+networks:
+  pnwsoccer_net:
+    external: true
+    name: pnwsoccer_pnwsoccer_net
