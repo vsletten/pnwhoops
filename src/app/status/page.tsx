@@ -1,5 +1,7 @@
-import { Activity, CheckCircle2, ExternalLink, Shield } from "lucide-react";
+import Link from "next/link";
+import { Activity, BarChart3, CheckCircle2, ExternalLink, Shield } from "lucide-react";
 import { getHomeStats, getRecentSyncRuns } from "@/lib/queries";
+import { getAudienceSummary } from "@/lib/analytics";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +53,7 @@ const SOURCE_AUDIT = [
 export default function StatusPage() {
   const stats = getHomeStats();
   const runs = getRecentSyncRuns(10);
+  const audience = getAudienceSummary();
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
@@ -155,6 +158,35 @@ export default function StatusPage() {
             ))}
           </div>
         )}
+      </section>
+
+      {/* Privacy-First Traffic Snapshot */}
+      <section className="glass-panel rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-5">
+        <div>
+          <h2 className="font-display italic font-extrabold text-2xl text-white flex items-center gap-2">
+            <BarChart3 className="w-5 h-5 text-amber-400" />
+            PRIVACY-FIRST TRAFFIC SNAPSHOT
+          </h2>
+          <p className="text-xs text-slate-400 mt-1">
+            Zero cookies, zero third-party scripts, daily-rotated anonymous counts only.{" "}
+            <Link href="/sponsors" className="text-amber-300 hover:text-amber-200 font-semibold">
+              View Local Sponsorship Kit →
+            </Link>
+          </p>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 tabular-nums shrink-0">
+          {[
+            { label: "7d Views", val: audience.views7d.toLocaleString(), accent: "text-white" },
+            { label: "7d Visitors", val: audience.uniques7d.toLocaleString(), accent: "text-amber-300" },
+            { label: "30d Views", val: audience.views30d.toLocaleString(), accent: "text-white" },
+            { label: "30d Visitors", val: audience.uniques30d.toLocaleString(), accent: "text-cyan-300" },
+          ].map((stat) => (
+            <div key={stat.label} className="rounded-xl bg-slate-950/75 border border-slate-800 px-3.5 py-2 text-center">
+              <div className={`font-display italic font-extrabold text-xl ${stat.accent}`}>{stat.val}</div>
+              <div className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">{stat.label}</div>
+            </div>
+          ))}
+        </div>
       </section>
 
       {/* Youth Privacy Pledge */}
