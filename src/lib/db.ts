@@ -103,6 +103,41 @@ export interface LeagueRow {
   last_verified_at: string;
 }
 
+export interface CampRow {
+  id: number;
+  slug: string;
+  name: string;
+  host_org: string;
+  program_slug: string | null;
+  camp_type: string; // 'winter_break' | 'midwinter_break' | 'spring_break' | 'summer_camp' | 'skills_clinic'
+  season_label: string;
+  date_window: string;
+  start_date: string;
+  end_date: string;
+  region: string;
+  city: string;
+  state: string;
+  venue_name: string;
+  venue_slug: string | null;
+  genders: string;
+  grades: string;
+  min_grade: number;
+  max_grade: number;
+  skill_level: string;
+  price_note: string;
+  website_url: string | null;
+  summary: string;
+  last_verified_at: string;
+}
+
+export interface FamilyPreset {
+  id: string;
+  label: string;
+  gender: "all" | "Girls" | "Boys";
+  grade: string; // 'all' | '3'..'8' | 'hs'
+  region: string; // 'all' | region name
+}
+
 export interface SyncRunRow {
   id: number;
   source_slug: string;
@@ -374,12 +409,52 @@ function initSchema(db: DatabaseSyncType) {
       PRIMARY KEY (user_id, program_slug)
     );
 
+    CREATE TABLE IF NOT EXISTS user_family_presets (
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      preset_id TEXT NOT NULL,
+      label TEXT NOT NULL,
+      gender TEXT NOT NULL DEFAULT 'all',
+      grade TEXT NOT NULL DEFAULT 'all',
+      region TEXT NOT NULL DEFAULT 'all',
+      created_at TEXT NOT NULL,
+      PRIMARY KEY (user_id, preset_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS camps (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      slug TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      host_org TEXT NOT NULL,
+      program_slug TEXT,
+      camp_type TEXT NOT NULL DEFAULT 'summer_camp',
+      season_label TEXT NOT NULL DEFAULT '',
+      date_window TEXT NOT NULL DEFAULT '',
+      start_date TEXT NOT NULL,
+      end_date TEXT NOT NULL,
+      region TEXT NOT NULL,
+      city TEXT NOT NULL,
+      state TEXT NOT NULL DEFAULT 'WA',
+      venue_name TEXT NOT NULL,
+      venue_slug TEXT,
+      genders TEXT NOT NULL DEFAULT 'Boys & Girls',
+      grades TEXT NOT NULL DEFAULT '3rd–8th',
+      min_grade INTEGER NOT NULL DEFAULT 3,
+      max_grade INTEGER NOT NULL DEFAULT 8,
+      skill_level TEXT NOT NULL DEFAULT 'All Levels',
+      price_note TEXT NOT NULL DEFAULT '',
+      website_url TEXT,
+      summary TEXT NOT NULL DEFAULT '',
+      last_verified_at TEXT NOT NULL
+    );
+
     CREATE INDEX IF NOT EXISTS idx_tournaments_dates ON tournaments(start_date, end_date);
     CREATE INDEX IF NOT EXISTS idx_tournaments_venue ON tournaments(primary_venue_slug, start_date);
     CREATE INDEX IF NOT EXISTS idx_tournaments_region ON tournaments(region, start_date);
     CREATE INDEX IF NOT EXISTS idx_programs_type ON programs(program_type, region);
     CREATE INDEX IF NOT EXISTS idx_programs_status ON programs(status);
     CREATE INDEX IF NOT EXISTS idx_user_sessions_user ON user_sessions(user_id);
+    CREATE INDEX IF NOT EXISTS idx_camps_dates ON camps(start_date, end_date);
+    CREATE INDEX IF NOT EXISTS idx_camps_type ON camps(camp_type, region);
   `);
 }
 

@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
-import { getDb } from "./db";
+import { getDb, type FamilyPreset } from "./db";
+import { sanitizeFamilyPresets } from "./hoops-utils";
 
 export type OAuthProvider = "google" | "microsoft";
 
@@ -213,7 +214,11 @@ export async function deleteCurrentSession(): Promise<void> {
   db.prepare("DELETE FROM user_sessions WHERE token_hash = ?").run(hashToken(rawToken));
 }
 
-export function getUserSavedFamily(userId: number): { eventSlugs: string[]; programSlugs: string[] } {
+export function getUserSavedFamily(userId: number): {
+  eventSlugs: string[];
+  programSlugs: string[];
+  presets: FamilyPreset[];
+} {
   const db = getDb();
   const events = db
     .prepare("SELECT tournament_slug FROM user_saved_events WHERE user_id = ? ORDER BY created_at ASC")
@@ -221,18 +226,39 @@ export function getUserSavedFamily(userId: number): { eventSlugs: string[]; prog
   const programs = db
     .prepare("SELECT program_slug FROM user_saved_programs WHERE user_id = ? ORDER BY created_at ASC")
     .all(userId) as unknown as Array<{ program_slug: string }>;
+  const presetRows = db
+    .prepare(
+      "SELECT preset_id, label, gender, grade, region FROM user_family_presets WHERE user_id = ? ORDER BY created_at ASC"
+    )
+    .all(userId) as unknown as Array<{
+    preset_id: string;
+    label: string;
+    gender: string;
+    grade: string;
+    region: string;
+  }>;
 
   return {
     eventSlugs: events.map((r) => String(r.tournament_slug)),
     programSlugs: programs.map((r) => String(r.program_slug)),
+    presets: sanitizeFamilyPresets(
+      presetRows.map((r) => ({
+        id: r.preset_id,
+        label: r.label,
+        gender: r.gender,
+        grade: r.grade,
+        region: r.region,
+      }))
+    ),
   };
 }
 
 export function replaceUserSavedFamily(
   userId: number,
   eventSlugs: string[],
-  programSlugs: string[]
-): { eventSlugs: string[]; programSlugs: string[] } {
+  programSlugs: string[],
+  presets?: FamilyPreset[]
+): { eventSlugs: string[]; programSlugs: string[]; presets: FamilyPreset[] } {
   const db = getDb();
   const cleanEvents = [...new Set(eventSlugs.map((s) => s.trim()).filter(Boolean))].slice(0, 60);
   const cleanPrograms = [...new Set(programSlugs.map((s) => s.trim()).filter(Boolean))].slice(0, 60);
@@ -250,18 +276,35 @@ export function replaceUserSavedFamily(
   );
   for (const slug of cleanPrograms) insP.run(userId, slug, now);
 
+  if (presets !== undefined) {
+    const cleanPresets = sanitizeFamilyPresets(presets);
+    db.prepare("DELETE FROM user_family_presets WHERE user_id = ?").run(userId);
+    const insPr = db.prepare(
+      `INSERT OR IGNORE INTO user_family_presets
+       (user_id, preset_id, label, gender, grade, region, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
+    );
+    for (const p of cleanPresets) {
+      insPr.run(userId, p.id, p.label, p.gender, p.grade, p.region, now);
+    }
+  }
+
   return getUserSavedFamily(userId);
 }
 
 export function mergeUserSavedFamily(
   userId: number,
   incomingEvents: string[],
-  incomingPrograms: string[]
-): { eventSlugs: string[]; programSlugs: string[] } {
+  incomingPrograms: string[],
+  incomingPresets?: FamilyPreset[]
+): { eventSlugs: string[]; programSlugs: string[]; presets: FamilyPreset[] } {
   const cur = getUserSavedFamily(userId);
+  const mergedPresets =
+    incomingPresets !== undefined ? sanitizeFamilyPresets([...cur.presets, ...incomingPresets]) : undefined;
   return replaceUserSavedFamily(
     userId,
     [...cur.eventSlugs, ...incomingEvents],
-    [...cur.programSlugs, ...incomingPrograms]
+    [...cur.programSlugs, ...incomingPrograms],
+    mergedPresets
   );
 }

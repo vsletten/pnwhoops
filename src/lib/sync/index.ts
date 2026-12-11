@@ -87,8 +87,8 @@ export async function runSync(mode: "seed" | "live" = "seed") {
   recordSyncRun(
     "verified-catalog",
     "ok",
-    counts.tournaments + counts.venues + counts.programs + counts.leagues,
-    `Synced ${counts.tournaments} tournaments, ${counts.venues} venues, ${counts.programs} programs, and ${counts.leagues} winter leagues.`
+    counts.tournaments + counts.venues + counts.programs + counts.leagues + counts.camps,
+    `Synced ${counts.tournaments} tournaments, ${counts.venues} venues, ${counts.programs} programs, ${counts.leagues} winter leagues, and ${counts.camps} camps & clinics.`
   );
 
   if (mode === "live") {

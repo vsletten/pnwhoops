@@ -230,7 +230,9 @@ export default async function VenueDetailPage({ params }: { params: Promise<{ sl
                         </span>
                       </div>
                     </div>
-                    <h3 className="font-bold text-white text-base mt-1.5">{t.name}</h3>
+                    <Link href={`/tournaments/${t.slug}`} className="group inline-block mt-1.5">
+                      <h3 className="font-bold text-white group-hover:text-amber-300 text-base transition">{t.name}</h3>
+                    </Link>
                     <div className="text-xs text-slate-400 mt-1">
                       {t.operator_name} · Grades {t.grades} · {t.genders} · {t.divisions}
                     </div>

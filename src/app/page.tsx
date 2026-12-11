@@ -1,6 +1,15 @@
 import Link from "next/link";
-import { MapPin, Trophy, Users, Dribbble, ArrowRight } from "lucide-react";
-import { getAllTournaments, getAllVenues, getHomeStats } from "@/lib/queries";
+import {
+  ArrowRight,
+  BookOpen,
+  ClipboardList,
+  Dribbble,
+  GraduationCap,
+  MapPin,
+  Radio,
+} from "lucide-react";
+import { getAllTournaments, getAllVenues, getHomeStats, getWeekendSlate } from "@/lib/queries";
+import { formatDateRange, pacificTodayIso } from "@/lib/hoops-utils";
 import { TournamentsFinderClient } from "@/components/TournamentsFinderClient";
 import { SponsorSlot } from "@/components/SponsorSlot";
 
@@ -15,8 +24,9 @@ export default function HomePage() {
     (v): v is NonNullable<typeof v> => Boolean(v)
   );
   const stats = getHomeStats();
+  const weekendSlate = getWeekendSlate();
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = pacificTodayIso();
   const upcomingForLd = tournaments.filter((t) => t.end_date >= today).slice(0, 15);
   const jsonLd = {
     "@context": "https://schema.org",
@@ -27,7 +37,7 @@ export default function HomePage() {
         alternateName: "Washington & Puget Sound Youth Basketball Hub",
         url: "https://pnwhoops.ai",
         description:
-          "Independent directory of Washington & Puget Sound Girls and Boys youth basketball tournaments, multi-court gym guides, winter HS feeder leagues, and verified AAU clubs.",
+          "Independent directory of Washington & Puget Sound Girls and Boys youth basketball tournaments, multi-court gym guides, winter HS feeder leagues, school-break camps, and verified AAU clubs.",
       },
       {
         "@type": "ItemList",
@@ -43,7 +53,7 @@ export default function HomePage() {
             endDate: t.end_date,
             eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
             eventStatus: "https://schema.org/EventScheduled",
-            url: t.schedule_url || t.registration_url || "https://pnwhoops.ai/",
+            url: `https://pnwhoops.ai/tournaments/${t.slug}`,
             description: `${t.genders} Grades ${t.grades} · ${t.divisions} · ${t.summary}`,
             organizer: {
               "@type": "Organization",
@@ -82,27 +92,39 @@ export default function HomePage() {
             </h1>
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
               Every Washington weekend tournament, WA State Qualifier, Tourney Machine &amp; Exposure bracket link,
-              multi-court gym survival guide, winter HS feeder league, and verified AAU club in one fast parent-first
-              hub — Grades 3rd–12th, Girls &amp; Boys from day one.
+              multi-court gym survival guide, school-break camp, winter HS feeder league, and verified AAU club in one
+              fast parent-first hub — Grades 3rd–12th, Girls &amp; Boys from day one.
             </p>
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <Link
-                href="/venues"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm hover:bg-amber-300 transition"
+                href="/this-weekend"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm hover:bg-emerald-300 transition"
               >
-                <MapPin className="w-4 h-4" /> Puget Sound Gym Guides
+                <Radio className="w-4 h-4" /> This Weekend Hub
               </Link>
               <Link
-                href="/leagues"
+                href="/season"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm hover:bg-amber-300 transition"
+              >
+                <ClipboardList className="w-4 h-4" /> Team Season Planner
+              </Link>
+              <Link
+                href="/guide"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-slate-200 hover:border-amber-400/50 hover:text-amber-300 font-semibold text-xs sm:text-sm transition"
+              >
+                <BookOpen className="w-4 h-4 text-amber-400" /> WA Hoops 101 &amp; Matcher
+              </Link>
+              <Link
+                href="/camps"
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-slate-200 hover:border-emerald-400/50 hover:text-emerald-300 font-semibold text-xs sm:text-sm transition"
               >
-                <Trophy className="w-4 h-4 text-emerald-400" /> Winter Feeder Leagues (ETL / WESCO)
+                <GraduationCap className="w-4 h-4 text-emerald-400" /> Camps &amp; Clinics ({stats.campCount})
               </Link>
               <Link
-                href="/programs"
+                href="/venues"
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-slate-200 hover:border-cyan-400/50 hover:text-cyan-300 font-semibold text-xs sm:text-sm transition"
               >
-                <Users className="w-4 h-4 text-cyan-400" /> Clubs &amp; Feeders
+                <MapPin className="w-4 h-4 text-cyan-400" /> Gym Guides
               </Link>
             </div>
           </div>
@@ -121,8 +143,8 @@ export default function HomePage() {
               <div className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">State Qualifiers</div>
             </div>
             <div className="rounded-xl bg-slate-950/85 border border-slate-800 px-4 py-3 text-center">
-              <div className="font-display italic font-extrabold text-3xl text-cyan-300">{stats.venueCount}</div>
-              <div className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Anchor Gyms</div>
+              <div className="font-display italic font-extrabold text-3xl text-cyan-300">{stats.campCount}</div>
+              <div className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Camps &amp; Clinics</div>
             </div>
             <div className="rounded-xl bg-slate-950/85 border border-slate-800 px-4 py-3 text-center">
               <div className="font-display italic font-extrabold text-3xl text-white">{stats.programCount}</div>
@@ -131,6 +153,39 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* This Weekend / Up Next Live Strip */}
+      {weekendSlate.weekendTournaments.length > 0 && (
+        <section className="glass-panel rounded-2xl px-4 sm:px-5 py-3.5 border-emerald-500/30 bg-emerald-500/[0.04] flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider shrink-0">
+              <Radio className="w-3 h-3 animate-pulse" />
+              {weekendSlate.isCurrentWeekend ? "This Weekend" : "Up Next"} ·{" "}
+              {formatDateRange(weekendSlate.windowStartIso, weekendSlate.windowEndIso)}
+            </span>
+            <div className="text-xs sm:text-sm text-slate-200 truncate">
+              {weekendSlate.weekendTournaments.map((t, idx) => (
+                <span key={t.slug}>
+                  {idx > 0 ? " · " : ""}
+                  <Link href={`/tournaments/${t.slug}`} className="font-bold text-white hover:text-amber-300 hover:underline">
+                    {t.name}
+                  </Link>{" "}
+                  <span className="text-slate-400">({t.city})</span>
+                </span>
+              ))}
+              {weekendSlate.activeWinterLeagues.length > 0 && (
+                <span className="text-slate-400"> + Winter Feeder Leagues</span>
+              )}
+            </div>
+          </div>
+          <Link
+            href="/this-weekend"
+            className="inline-flex items-center gap-1 text-xs font-extrabold text-emerald-300 hover:text-emerald-200 whitespace-nowrap shrink-0"
+          >
+            Brackets, Gate Fees &amp; Parking <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </section>
+      )}
 
       {/* Quick Anchor Multi-Court Gym Hubs Strip */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">

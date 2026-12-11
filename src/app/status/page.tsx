@@ -76,7 +76,7 @@ export default function StatusPage() {
       </section>
 
       {/* DB Inventory Counts */}
-      <section className="grid grid-cols-2 sm:grid-cols-4 gap-3 tabular-nums">
+      <section className="grid grid-cols-2 sm:grid-cols-5 gap-3 tabular-nums">
         <div className="glass-panel rounded-xl p-4 text-center">
           <div className="font-display italic font-extrabold text-3xl text-amber-400">{stats.totalTournaments}</div>
           <div className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Tournaments in DB</div>
@@ -92,6 +92,10 @@ export default function StatusPage() {
         <div className="glass-panel rounded-xl p-4 text-center">
           <div className="font-display italic font-extrabold text-3xl text-white">{stats.leagueCount}</div>
           <div className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Winter Leagues</div>
+        </div>
+        <div className="glass-panel rounded-xl p-4 text-center col-span-2 sm:col-span-1">
+          <div className="font-display italic font-extrabold text-3xl text-emerald-300">{stats.campCount}</div>
+          <div className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Camps &amp; Clinics</div>
         </div>
       </section>
 

@@ -65,7 +65,8 @@ export default function PrivacyPolicyPage() {
             </li>
             <li>
               We store only your provider user ID, display name, email address, an <code>HttpOnly</code> session cookie,
-              and your saved tournament/program slugs in our self-hosted database.
+              and your saved tournament/program slugs plus anonymous grade/division/region filter presets in our
+              self-hosted database.
             </li>
             <li>
               We <strong className="text-white">never sell, rent, or share</strong> your Google or Microsoft account

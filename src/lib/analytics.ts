@@ -50,10 +50,18 @@ function daysAgoStr(days: number): string {
 export function classifyPath(pathname: string): { pathGroup: string; entitySlug: string } {
   const clean = pathname.split("?")[0].replace(/\/+$/, "") || "/";
   if (clean === "/") return { pathGroup: "tournaments", entitySlug: "" };
+  if (clean.startsWith("/tournaments/")) {
+    return { pathGroup: "tournament", entitySlug: clean.slice("/tournaments/".length).split("/")[0] || "" };
+  }
   if (clean.startsWith("/venues/")) {
     return { pathGroup: "venue", entitySlug: clean.slice("/venues/".length).split("/")[0] || "" };
   }
   if (clean === "/venues") return { pathGroup: "venues", entitySlug: "" };
+  if (clean.startsWith("/this-weekend")) return { pathGroup: "this-weekend", entitySlug: "" };
+  if (clean.startsWith("/season")) return { pathGroup: "season", entitySlug: "" };
+  if (clean.startsWith("/camps")) return { pathGroup: "camps", entitySlug: "" };
+  if (clean.startsWith("/guide")) return { pathGroup: "guide", entitySlug: "" };
+  if (clean.startsWith("/tryouts")) return { pathGroup: "tryouts", entitySlug: "" };
   if (clean.startsWith("/programs")) return { pathGroup: "programs", entitySlug: "" };
   if (clean.startsWith("/leagues")) return { pathGroup: "leagues", entitySlug: "" };
   if (clean.startsWith("/my-family")) return { pathGroup: "my-family", entitySlug: "" };
@@ -69,6 +77,9 @@ export function recordPageView(opts: { pathname: string; ip: string; userAgent: 
   let region = "";
   if (pathGroup === "venue" && entitySlug) {
     const row = db.prepare("SELECT region FROM venues WHERE slug = ?").get(entitySlug) as { region?: string } | undefined;
+    if (row?.region) region = row.region;
+  } else if (pathGroup === "tournament" && entitySlug) {
+    const row = db.prepare("SELECT region FROM tournaments WHERE slug = ?").get(entitySlug) as { region?: string } | undefined;
     if (row?.region) region = row.region;
   }
 

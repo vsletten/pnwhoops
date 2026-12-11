@@ -82,21 +82,37 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 Displays organizations, grades, gym venues, and tournament calendars only — zero player names, stats, or rosters.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3.5 shrink-0">
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
               <Link href="/" className="text-amber-300 hover:text-amber-200 font-semibold transition">
                 Tournaments
+              </Link>
+              <span>·</span>
+              <Link href="/this-weekend" className="text-emerald-300 hover:text-emerald-200 font-semibold transition">
+                This Weekend
+              </Link>
+              <span>·</span>
+              <Link href="/season" className="text-cyan-300 hover:text-cyan-200 font-semibold transition">
+                Season Planner
+              </Link>
+              <span>·</span>
+              <Link href="/camps" className="text-emerald-300 hover:text-emerald-200 font-semibold transition">
+                Camps
+              </Link>
+              <span>·</span>
+              <Link href="/guide" className="text-amber-300 hover:text-amber-200 font-semibold transition">
+                WA 101 Guide
               </Link>
               <span>·</span>
               <Link href="/venues" className="text-cyan-300 hover:text-cyan-200 font-semibold transition">
                 Gym Guides
               </Link>
               <span>·</span>
-              <Link href="/leagues" className="text-emerald-300 hover:text-emerald-200 font-semibold transition">
-                Winter Leagues
+              <Link href="/leagues" className="text-slate-200 hover:text-white font-semibold transition">
+                Leagues
               </Link>
               <span>·</span>
               <Link href="/programs" className="text-slate-200 hover:text-white font-semibold transition">
-                Clubs &amp; Feeders
+                Clubs
               </Link>
               <span>·</span>
               <Link href="/tryouts" className="text-cyan-300 hover:text-cyan-200 font-semibold transition">
@@ -104,11 +120,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </Link>
               <span>·</span>
               <Link href="/sponsors" className="text-amber-300/90 hover:text-amber-200 font-semibold transition">
-                Local Sponsors
+                Sponsors
               </Link>
               <span>·</span>
               <Link href="/status" className="text-slate-400 hover:text-slate-200 transition">
-                Data &amp; Sync
+                Sync
               </Link>
               <span>·</span>
               <Link href="/privacy" className="text-slate-400 hover:text-slate-200 transition">

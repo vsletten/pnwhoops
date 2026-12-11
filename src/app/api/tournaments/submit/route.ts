@@ -32,7 +32,9 @@ export async function POST(req: Request) {
   }
 
   const submissionType =
-    body.submissionType === "tryout" || body.submissionType === "program" ? body.submissionType : "tournament";
+    body.submissionType === "tryout" || body.submissionType === "program" || body.submissionType === "camp"
+      ? body.submissionType
+      : "tournament";
   const title = typeof body.title === "string" ? body.title.trim().slice(0, 140) : "";
   const hostOrg = typeof body.hostOrg === "string" ? body.hostOrg.trim().slice(0, 140) : "";
   const startDate = typeof body.startDate === "string" ? body.startDate.trim().slice(0, 32) : "";

@@ -3,13 +3,18 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
+  ArrowRight,
   Award,
   Bookmark,
   BookmarkCheck,
   Calendar,
   CalendarPlus,
+  Check,
   CheckCircle2,
+  ClipboardList,
   ExternalLink,
+  Heart,
+  Link2,
   MapPin,
   PlusCircle,
   Search,
@@ -18,26 +23,13 @@ import {
   Trophy,
   X,
 } from "lucide-react";
-import type { TournamentRow } from "@/lib/db";
+import type { FamilyPreset, TournamentRow } from "@/lib/db";
 import { googleMapsUrl, platformLabel, seasonTypeLabel } from "@/lib/venues";
-import { getSavedEventSlugs, toggleSavedEvent } from "@/lib/family-store";
+import { getFamilyPresets, getSavedEventSlugs, toggleSavedEvent } from "@/lib/family-store";
+import { formatDateRange, formatPresetSummary, pacificTodayIso } from "@/lib/hoops-utils";
 
 interface TournamentsFinderClientProps {
   tournaments: TournamentRow[];
-}
-
-function formatDateRange(startIso: string, endIso: string): string {
-  const s = new Date(`${startIso}T12:00:00Z`);
-  const e = new Date(`${endIso}T12:00:00Z`);
-  if (Number.isNaN(s.getTime())) return startIso;
-
-  const sameMonth = s.getUTCMonth() === e.getUTCMonth() && s.getUTCFullYear() === e.getUTCFullYear();
-  const sameDay = startIso === endIso;
-  const monShort = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
-
-  if (sameDay) return `${monShort.format(s)} ${s.getUTCDate()}, ${s.getUTCFullYear()}`;
-  if (sameMonth) return `${monShort.format(s)} ${s.getUTCDate()}–${e.getUTCDate()}, ${s.getUTCFullYear()}`;
-  return `${monShort.format(s)} ${s.getUTCDate()} – ${monShort.format(e)} ${e.getUTCDate()}, ${e.getUTCFullYear()}`;
 }
 
 function monthKey(iso: string): string {
@@ -70,10 +62,14 @@ export function TournamentsFinderClient({ tournaments }: TournamentsFinderClient
   const [aauFilter, setAauFilter] = useState<"all" | "no_aau" | "aau">("all");
   const [query, setQuery] = useState("");
   const [savedSlugs, setSavedSlugs] = useState<string[]>([]);
+  const [familyPresets, setFamilyPresets] = useState<FamilyPreset[]>([]);
+  const [activePresetId, setActivePresetId] = useState<string | null>(null);
+  const [urlHydrated, setUrlHydrated] = useState(false);
+  const [copiedFilterLink, setCopiedFilterLink] = useState(false);
 
   // Submit modal state
   const [submitOpen, setSubmitOpen] = useState(false);
-  const [submissionType, setSubmissionType] = useState<"tournament" | "tryout">("tournament");
+  const [submissionType, setSubmissionType] = useState<"tournament" | "tryout" | "camp">("tournament");
   const [title, setTitle] = useState("");
   const [hostOrg, setHostOrg] = useState("");
   const [startDate, setStartDate] = useState("");
@@ -90,13 +86,83 @@ export function TournamentsFinderClient({ tournaments }: TournamentsFinderClient
   const [submitDone, setSubmitDone] = useState(false);
 
   useEffect(() => {
-    const sync = () => setSavedSlugs(getSavedEventSlugs());
+    const sync = () => {
+      setSavedSlugs(getSavedEventSlugs());
+      setFamilyPresets(getFamilyPresets());
+    };
     sync();
     window.addEventListener("pnw-hoops-family-updated", sync);
     return () => window.removeEventListener("pnw-hoops-family-updated", sync);
   }, []);
 
-  const today = new Date().toISOString().slice(0, 10);
+  // Hydrate filters from URL query params so filtered views are bookmarkable & shareable
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tab = params.get("tab");
+    if (tab === "upcoming" || tab === "qualifiers" || tab === "winter" || tab === "spring_summer" || tab === "all") {
+      setQuickTab(tab);
+    }
+    const g = params.get("gender");
+    if (g === "Girls" || g === "Boys") setGenderFilter(g);
+    const grade = params.get("grade");
+    if (grade && ["3", "4", "5", "6", "7", "8", "hs"].includes(grade)) setGradeFilter(grade);
+    const m = params.get("month");
+    if (m && /^\d{4}-\d{2}$/.test(m)) setMonthFilter(m);
+    const r = params.get("region");
+    if (r) setRegionFilter(r);
+    const aau = params.get("aau");
+    if (aau === "no_aau" || aau === "aau") setAauFilter(aau);
+    const q = params.get("q");
+    if (q) setQuery(q);
+    setUrlHydrated(true);
+  }, []);
+
+  // Keep URL query params cleanly synced with active filters
+  useEffect(() => {
+    if (!urlHydrated) return;
+    const params = new URLSearchParams();
+    if (quickTab !== "upcoming") params.set("tab", quickTab);
+    if (genderFilter !== "all") params.set("gender", genderFilter);
+    if (gradeFilter !== "all") params.set("grade", gradeFilter);
+    if (monthFilter !== "all") params.set("month", monthFilter);
+    if (regionFilter !== "all") params.set("region", regionFilter);
+    if (aauFilter !== "all") params.set("aau", aauFilter);
+    if (query.trim()) params.set("q", query.trim());
+    const qs = params.toString();
+    const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+    window.history.replaceState({}, "", nextUrl);
+  }, [urlHydrated, quickTab, genderFilter, gradeFilter, monthFilter, regionFilter, aauFilter, query]);
+
+  const today = pacificTodayIso();
+  const hasCustomFilter =
+    quickTab !== "upcoming" ||
+    genderFilter !== "all" ||
+    gradeFilter !== "all" ||
+    monthFilter !== "all" ||
+    regionFilter !== "all" ||
+    aauFilter !== "all" ||
+    query.trim().length > 0;
+
+  function applyPreset(preset: FamilyPreset) {
+    if (activePresetId === preset.id) {
+      setActivePresetId(null);
+      setGenderFilter("all");
+      setGradeFilter("all");
+      setRegionFilter("all");
+      return;
+    }
+    setActivePresetId(preset.id);
+    setGenderFilter(preset.gender);
+    setGradeFilter(preset.grade);
+    setRegionFilter(regions.includes(preset.region) ? preset.region : "all");
+  }
+
+  function copyFilteredLink() {
+    navigator.clipboard.writeText(window.location.href).then(() => {
+      setCopiedFilterLink(true);
+      setTimeout(() => setCopiedFilterLink(false), 2200);
+    });
+  }
   const regions = useMemo(() => [...new Set(tournaments.map((t) => t.region))].sort(), [tournaments]);
   const months = useMemo(() => [...new Set(tournaments.map((t) => monthKey(t.start_date)))].sort(), [tournaments]);
 
@@ -149,6 +215,7 @@ export function TournamentsFinderClient({ tournaments }: TournamentsFinderClient
     setRegionFilter("all");
     setAauFilter("all");
     setQuery("");
+    setActivePresetId(null);
   }
 
   function resetModal() {
@@ -350,12 +417,63 @@ export function TournamentsFinderClient({ tournaments }: TournamentsFinderClient
             </select>
           </div>
 
+          {/* My Household Quick-Filter Strip (when family presets exist) */}
+          {familyPresets.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 pb-1 border-b border-slate-800/80">
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                <Heart className="w-3 h-3" /> My Household:
+              </span>
+              {familyPresets.map((p) => {
+                const isActive = activePresetId === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => applyPreset(p)}
+                    title={formatPresetSummary(p)}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer ${
+                      isActive
+                        ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-200"
+                        : "bg-slate-900 border-slate-700 text-slate-200 hover:border-amber-400/50 hover:text-amber-200"
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
+              <Link href="/my-family" className="text-[11px] text-cyan-400 hover:underline ml-auto">
+                Edit Presets →
+              </Link>
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-1 border-t border-slate-800/80">
-            <span>
-              Showing <strong className="text-white tabular-nums">{filtered.length}</strong> Puget Sound &amp; WA tournaments
-            </span>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span>
+                Showing <strong className="text-white tabular-nums">{filtered.length}</strong> Puget Sound &amp; WA tournaments
+              </span>
+              {hasCustomFilter && (
+                <>
+                  <button
+                    type="button"
+                    onClick={copyFilteredLink}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-400/35 text-cyan-200 hover:bg-cyan-500/25 font-semibold text-[11px] transition cursor-pointer"
+                  >
+                    {copiedFilterLink ? <Check className="w-3 h-3 text-emerald-400" /> : <Link2 className="w-3 h-3" />}
+                    {copiedFilterLink ? "Filtered Link Copied!" : "Share Filtered View"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="text-[11px] text-amber-300 hover:underline font-semibold cursor-pointer"
+                  >
+                    Reset
+                  </button>
+                </>
+              )}
+            </div>
             <span className="text-[11px]">
-              Emerald = confirmed 2026–27 dates · Amber = typical annual window · Click Pin to build your family .ics feed
+              Emerald = confirmed 2026–27 dates · Amber = typical annual window · Click Pin to build your family calendar
             </span>
           </div>
         </section>
@@ -415,9 +533,11 @@ export function TournamentsFinderClient({ tournaments }: TournamentsFinderClient
 
                     {/* Title & Operator + Gym */}
                     <div>
-                      <h3 className="font-display italic font-extrabold text-2xl text-white tracking-tight leading-tight">
-                        {t.name}
-                      </h3>
+                      <Link href={`/tournaments/${t.slug}`} className="group inline-block">
+                        <h3 className="font-display italic font-extrabold text-2xl text-white group-hover:text-amber-300 tracking-tight leading-tight transition">
+                          {t.name}
+                        </h3>
+                      </Link>
                       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-400 mt-1.5">
                         <span>
                           Operator: <strong className="text-slate-200">{t.operator_name}</strong>
@@ -519,12 +639,25 @@ export function TournamentsFinderClient({ tournaments }: TournamentsFinderClient
                     </div>
 
                     <div className="flex items-center gap-3 text-xs">
+                      <Link
+                        href={`/tournaments/${t.slug}`}
+                        className="text-white hover:text-amber-300 font-semibold inline-flex items-center gap-0.5 transition"
+                      >
+                        Details <ArrowRight className="w-3 h-3" />
+                      </Link>
+                      <Link
+                        href={`/season?events=${encodeURIComponent(t.slug)}&edit=1`}
+                        className="text-slate-300 hover:text-emerald-300 inline-flex items-center gap-1 transition"
+                        title="Add to Coach Team Season Planner"
+                      >
+                        <ClipboardList className="w-3 h-3" /> Plan
+                      </Link>
                       {t.primary_venue_slug && (
                         <Link
                           href={`/venues/${t.primary_venue_slug}`}
                           className="text-amber-300 hover:underline font-semibold"
                         >
-                          Gym Guide →
+                          Gym Guide
                         </Link>
                       )}
                       {mapHref && (
@@ -604,11 +737,12 @@ export function TournamentsFinderClient({ tournaments }: TournamentsFinderClient
                   autoComplete="off"
                 />
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-3 gap-2">
                   {(
                     [
-                      { id: "tournament", label: "Weekend Tournament" },
-                      { id: "tryout", label: "Club / Feeder Tryout" },
+                      { id: "tournament", label: "Tournament" },
+                      { id: "tryout", label: "Tryout Window" },
+                      { id: "camp", label: "Camp / Clinic" },
                     ] as const
                   ).map((opt) => (
                     <button
@@ -628,7 +762,11 @@ export function TournamentsFinderClient({ tournaments }: TournamentsFinderClient
 
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                    {submissionType === "tournament" ? "Tournament Name *" : "Program / Tryout Title *"}
+                    {submissionType === "tournament"
+                      ? "Tournament Name *"
+                      : submissionType === "camp"
+                        ? "Camp / Clinic Name *"
+                        : "Program / Tryout Title *"}
                   </label>
                   <input
                     required
@@ -638,7 +776,9 @@ export function TournamentsFinderClient({ tournaments }: TournamentsFinderClient
                     placeholder={
                       submissionType === "tournament"
                         ? "e.g. Tacoma Tip-Off Classic"
-                        : "e.g. Puyallup Select Spring Tryouts"
+                        : submissionType === "camp"
+                          ? "e.g. Eastside Spring Break Shooting Camp"
+                          : "e.g. Puyallup Select Spring Tryouts"
                     }
                     className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-400"
                   />

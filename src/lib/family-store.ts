@@ -1,7 +1,11 @@
 "use client";
 
+import type { FamilyPreset } from "./db";
+import { sanitizeFamilyPresets } from "./hoops-utils";
+
 const EVENTS_KEY = "pnw-hoops-saved-events-v1";
 const PROGRAMS_KEY = "pnw-hoops-saved-programs-v1";
+const PRESETS_KEY = "pnw-hoops-family-presets-v1";
 let cloudSyncActive = false;
 
 export function setCloudSyncActive(active: boolean) {
@@ -20,6 +24,17 @@ function readList(key: string): string[] {
   }
 }
 
+export function getFamilyPresets(): FamilyPreset[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(PRESETS_KEY);
+    if (!raw) return [];
+    return sanitizeFamilyPresets(JSON.parse(raw));
+  } catch {
+    return [];
+  }
+}
+
 function pushCloudIfActive() {
   if (!cloudSyncActive || typeof window === "undefined") return;
   fetch("/api/user/family", {
@@ -28,6 +43,7 @@ function pushCloudIfActive() {
     body: JSON.stringify({
       eventSlugs: readList(EVENTS_KEY),
       programSlugs: readList(PROGRAMS_KEY),
+      presets: getFamilyPresets(),
     }),
     keepalive: true,
   }).catch(() => {});
@@ -41,6 +57,42 @@ function writeList(key: string, items: string[], opts: { skipCloudPush?: boolean
     if (!opts.skipCloudPush) pushCloudIfActive();
   }
   return clean;
+}
+
+export function setFamilyPresets(presets: FamilyPreset[], opts: { skipCloudPush?: boolean } = {}): FamilyPreset[] {
+  const clean = sanitizeFamilyPresets(presets);
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(PRESETS_KEY, JSON.stringify(clean));
+    window.dispatchEvent(new CustomEvent("pnw-hoops-family-updated"));
+    if (!opts.skipCloudPush) pushCloudIfActive();
+  }
+  return clean;
+}
+
+export function addFamilyPreset(input: Omit<FamilyPreset, "id"> & { id?: string }): FamilyPreset[] {
+  const cur = getFamilyPresets();
+  const id =
+    input.id ||
+    `p-${input.gender.toLowerCase()}-${input.grade}-${input.region.toLowerCase().replace(/[^a-z0-9]+/g, "")}`.slice(
+      0,
+      32
+    );
+  const existingIdx = cur.findIndex((p) => p.id === id);
+  const nextItem: FamilyPreset = {
+    id,
+    label: input.label.trim().slice(0, 32),
+    gender: input.gender,
+    grade: input.grade,
+    region: input.region,
+  };
+  const next =
+    existingIdx >= 0 ? cur.map((p, idx) => (idx === existingIdx ? nextItem : p)) : [...cur, nextItem];
+  return setFamilyPresets(next);
+}
+
+export function removeFamilyPreset(presetId: string): FamilyPreset[] {
+  const cur = getFamilyPresets();
+  return setFamilyPresets(cur.filter((p) => p.id !== presetId));
 }
 
 export function getSavedEventSlugs(): string[] {

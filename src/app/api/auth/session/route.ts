@@ -4,7 +4,7 @@ import { getEnabledProviders, getSessionUser, getUserSavedFamily } from "@/lib/a
 export async function GET() {
   const providers = getEnabledProviders();
   const user = await getSessionUser();
-  const saved = user ? getUserSavedFamily(user.id) : { eventSlugs: [], programSlugs: [] };
+  const saved = user ? getUserSavedFamily(user.id) : { eventSlugs: [], programSlugs: [], presets: [] };
 
   return NextResponse.json(
     {
@@ -12,6 +12,7 @@ export async function GET() {
       providers,
       eventSlugs: saved.eventSlugs,
       programSlugs: saved.programSlugs,
+      presets: saved.presets,
     },
     { headers: { "Cache-Control": "no-store" } }
   );

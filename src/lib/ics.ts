@@ -31,6 +31,7 @@ function buildTournamentEventLines(t: TournamentRow, nowStamp: string): string[]
 
   const location = `${t.venue_name}, ${t.city}, ${t.state}`;
   const link = t.schedule_url || t.registration_url || t.source_url;
+  const detailUrl = `https://pnwhoops.ai/tournaments/${t.slug}`;
   const descLines = [
     `Operator: ${t.operator_name} (${platformLabel(t.platform)})`,
     `Grades: ${t.grades} · ${t.genders}`,
@@ -39,6 +40,7 @@ function buildTournamentEventLines(t: TournamentRow, nowStamp: string): string[]
     t.gate_fee_note ? `Spectator Gate: ${t.gate_fee_note}` : null,
     t.summary || null,
     link ? `Official Brackets / Info: ${link}` : null,
+    `Gym Guide & Tournament Page: ${detailUrl}`,
     "Source: pnwhoops.ai (unofficial youth basketball hub)",
   ].filter(Boolean);
 
@@ -82,6 +84,7 @@ export function buildMultiTournamentIcs(calName: string, tournaments: Tournament
     "METHOD:PUBLISH",
     `X-WR-CALNAME:${escapeIcs(calName)}`,
     "X-WR-TIMEZONE:America/Los_Angeles",
+    "X-PUBLISHED-TTL:PT6H",
     "REFRESH-INTERVAL;VALUE=DURATION:PT6H",
   ];
   for (const t of tournaments) {

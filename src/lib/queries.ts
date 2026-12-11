@@ -1,5 +1,15 @@
-import { getDb, plain, type LeagueRow, type ProgramRow, type SyncRunRow, type TournamentRow, type VenueRow } from "./db";
-import { SEED_LEAGUES, SEED_PROGRAMS, SEED_TOURNAMENTS, SEED_VENUES } from "./seed-data";
+import {
+  getDb,
+  plain,
+  type CampRow,
+  type LeagueRow,
+  type ProgramRow,
+  type SyncRunRow,
+  type TournamentRow,
+  type VenueRow,
+} from "./db";
+import { SEED_CAMPS, SEED_LEAGUES, SEED_PROGRAMS, SEED_TOURNAMENTS, SEED_VENUES } from "./seed-data";
+import { getTargetWeekendWindow, pacificTodayIso } from "./hoops-utils";
 
 let _seeded = false;
 
@@ -7,14 +17,21 @@ export function ensureSeeded(): void {
   const db = getDb();
   if (_seeded) {
     const c = db.prepare("SELECT COUNT(*) AS n FROM tournaments").get() as { n: number };
-    if (Number(c?.n || 0) > 0) return;
+    const cc = db.prepare("SELECT COUNT(*) AS n FROM camps").get() as { n: number };
+    if (Number(c?.n || 0) > 0 && Number(cc?.n || 0) > 0) return;
   }
 
   seedAllCatalogData();
   _seeded = true;
 }
 
-export function seedAllCatalogData(): { venues: number; programs: number; tournaments: number; leagues: number } {
+export function seedAllCatalogData(): {
+  venues: number;
+  programs: number;
+  tournaments: number;
+  leagues: number;
+  camps: number;
+} {
   const db = getDb();
 
   const venueStmt = db.prepare(`
@@ -236,11 +253,72 @@ export function seedAllCatalogData(): { venues: number; programs: number; tourna
     );
   }
 
+  const campStmt = db.prepare(`
+    INSERT INTO camps (
+      slug, name, host_org, program_slug, camp_type, season_label, date_window,
+      start_date, end_date, region, city, state, venue_name, venue_slug,
+      genders, grades, min_grade, max_grade, skill_level, price_note,
+      website_url, summary, last_verified_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(slug) DO UPDATE SET
+      name = excluded.name,
+      host_org = excluded.host_org,
+      program_slug = excluded.program_slug,
+      camp_type = excluded.camp_type,
+      season_label = excluded.season_label,
+      date_window = excluded.date_window,
+      start_date = excluded.start_date,
+      end_date = excluded.end_date,
+      region = excluded.region,
+      city = excluded.city,
+      state = excluded.state,
+      venue_name = excluded.venue_name,
+      venue_slug = excluded.venue_slug,
+      genders = excluded.genders,
+      grades = excluded.grades,
+      min_grade = excluded.min_grade,
+      max_grade = excluded.max_grade,
+      skill_level = excluded.skill_level,
+      price_note = excluded.price_note,
+      website_url = excluded.website_url,
+      summary = excluded.summary,
+      last_verified_at = excluded.last_verified_at
+  `);
+
+  for (const c of SEED_CAMPS) {
+    campStmt.run(
+      c.slug,
+      c.name,
+      c.host_org,
+      c.program_slug,
+      c.camp_type,
+      c.season_label,
+      c.date_window,
+      c.start_date,
+      c.end_date,
+      c.region,
+      c.city,
+      c.state,
+      c.venue_name,
+      c.venue_slug,
+      c.genders,
+      c.grades,
+      c.min_grade,
+      c.max_grade,
+      c.skill_level,
+      c.price_note,
+      c.website_url,
+      c.summary,
+      c.last_verified_at
+    );
+  }
+
   return {
     venues: SEED_VENUES.length,
     programs: SEED_PROGRAMS.length,
     tournaments: SEED_TOURNAMENTS.length,
     leagues: SEED_LEAGUES.length,
+    camps: SEED_CAMPS.length,
   };
 }
 
@@ -360,10 +438,165 @@ export function getAllLeagues(): LeagueRow[] {
     .map((r) => plain<LeagueRow>(r));
 }
 
+export function getAllCamps(): CampRow[] {
+  ensureSeeded();
+  const db = getDb();
+  return db
+    .prepare("SELECT * FROM camps ORDER BY start_date ASC, name ASC")
+    .all()
+    .map((r) => plain<CampRow>(r));
+}
+
+export function getTournamentDetail(slug: string): {
+  tournament: TournamentRow;
+  venue: VenueRow | null;
+  operatorProgram: ProgramRow | null;
+  relatedAtVenue: TournamentRow[];
+  relatedSameRegion: TournamentRow[];
+} | null {
+  ensureSeeded();
+  const db = getDb();
+  const row = db.prepare("SELECT * FROM tournaments WHERE slug = ?").get(slug);
+  if (!row) return null;
+  const tournament = plain<TournamentRow>(row);
+
+  const venueRow = tournament.primary_venue_slug
+    ? db.prepare("SELECT * FROM venues WHERE slug = ?").get(tournament.primary_venue_slug)
+    : null;
+  const venue = venueRow ? plain<VenueRow>(venueRow) : null;
+
+  const progRow = tournament.operator_slug
+    ? db.prepare("SELECT * FROM programs WHERE slug = ?").get(tournament.operator_slug)
+    : null;
+  const operatorProgram = progRow ? plain<ProgramRow>(progRow) : null;
+
+  const today = pacificTodayIso();
+  const relatedAtVenue = tournament.primary_venue_slug
+    ? db
+        .prepare(
+          `SELECT * FROM tournaments
+           WHERE primary_venue_slug = ? AND slug != ? AND end_date >= ?
+           ORDER BY start_date ASC LIMIT 4`
+        )
+        .all(tournament.primary_venue_slug, slug, today)
+        .map((r) => plain<TournamentRow>(r))
+    : [];
+
+  const relatedSameRegion = db
+    .prepare(
+      `SELECT * FROM tournaments
+       WHERE region = ? AND slug != ? AND end_date >= ?
+       ORDER BY start_date ASC LIMIT 4`
+    )
+    .all(tournament.region, slug, today)
+    .map((r) => plain<TournamentRow>(r));
+
+  return { tournament, venue, operatorProgram, relatedAtVenue, relatedSameRegion };
+}
+
+export interface WeekendSlate {
+  todayIso: string;
+  windowStartIso: string;
+  windowEndIso: string;
+  isCurrentWeekend: boolean;
+  isGameWeekActive: boolean;
+  weekendTournaments: TournamentRow[];
+  nextWeekendTournaments: TournamentRow[];
+  nextWeekendStartIso: string | null;
+  nextWeekendEndIso: string | null;
+  venuesBySlug: Record<string, VenueRow>;
+  activeWinterLeagues: LeagueRow[];
+}
+
+export function getWeekendSlate(): WeekendSlate {
+  ensureSeeded();
+  const todayIso = pacificTodayIso();
+  const win = getTargetWeekendWindow(todayIso);
+  const allTournaments = getAllTournaments();
+  const allVenues = getAllVenues();
+  const venuesBySlug: Record<string, VenueRow> = {};
+  for (const v of allVenues) {
+    venuesBySlug[v.slug] = v;
+  }
+
+  // Tournaments overlapping this Fri-Mon window
+  const currentMatches = allTournaments.filter(
+    (t) => t.start_date <= win.mondayIso && t.end_date >= win.fridayIso
+  );
+
+  let isCurrentWeekend = true;
+  let windowStartIso = win.saturdayIso;
+  let windowEndIso = win.sundayIso;
+  let weekendTournaments = currentMatches;
+
+  if (weekendTournaments.length === 0) {
+    // Fallback to the very next upcoming tournament weekend so the page is always useful
+    isCurrentWeekend = false;
+    const future = allTournaments.filter((t) => t.end_date >= todayIso);
+    if (future.length > 0) {
+      const firstStart = future[0].start_date;
+      const firstEnd = future[0].end_date;
+      // Group any tournaments starting within 3 days of the next active event
+      const cutoff = new Date(`${firstStart}T12:00:00Z`);
+      cutoff.setUTCDate(cutoff.getUTCDate() + 3);
+      const cutoffIso = cutoff.toISOString().slice(0, 10);
+      weekendTournaments = future.filter((t) => t.start_date <= cutoffIso);
+      windowStartIso = firstStart;
+      windowEndIso = weekendTournaments.reduce((max, t) => (t.end_date > max ? t.end_date : max), firstEnd);
+    }
+  } else {
+    windowStartIso = weekendTournaments.reduce(
+      (min, t) => (t.start_date < min ? t.start_date : min),
+      weekendTournaments[0].start_date
+    );
+    windowEndIso = weekendTournaments.reduce(
+      (max, t) => (t.end_date > max ? t.end_date : max),
+      weekendTournaments[0].end_date
+    );
+  }
+
+  // Also grab the following weekend's slate for "On Deck Next Weekend"
+  const featuredSlugs = new Set(weekendTournaments.map((t) => t.slug));
+  const afterCurrent = allTournaments.filter((t) => !featuredSlugs.has(t.slug) && t.start_date > windowEndIso);
+  let nextWeekendTournaments: TournamentRow[] = [];
+  let nextWeekendStartIso: string | null = null;
+  let nextWeekendEndIso: string | null = null;
+  if (afterCurrent.length > 0) {
+    nextWeekendStartIso = afterCurrent[0].start_date;
+    const nextCut = new Date(`${nextWeekendStartIso}T12:00:00Z`);
+    nextCut.setUTCDate(nextCut.getUTCDate() + 3);
+    const nextCutIso = nextCut.toISOString().slice(0, 10);
+    nextWeekendTournaments = afterCurrent.filter((t) => t.start_date <= nextCutIso);
+    nextWeekendEndIso = nextWeekendTournaments.reduce(
+      (max, t) => (t.end_date > max ? t.end_date : max),
+      nextWeekendTournaments[0].end_date
+    );
+  }
+
+  // Winter leagues active Nov–Mar
+  const monthNum = parseInt(todayIso.slice(5, 7), 10);
+  const inWinterSeason = monthNum >= 11 || monthNum <= 3;
+  const activeWinterLeagues = inWinterSeason ? getAllLeagues() : [];
+
+  return {
+    todayIso,
+    windowStartIso,
+    windowEndIso,
+    isCurrentWeekend,
+    isGameWeekActive: win.isGameWeekActive,
+    weekendTournaments,
+    nextWeekendTournaments,
+    nextWeekendStartIso,
+    nextWeekendEndIso,
+    venuesBySlug,
+    activeWinterLeagues,
+  };
+}
+
 export function getHomeStats() {
   ensureSeeded();
   const db = getDb();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = pacificTodayIso();
   const upcoming = db.prepare("SELECT COUNT(*) AS n FROM tournaments WHERE end_date >= ?").get(today) as { n: number };
   const totalTournaments = db.prepare("SELECT COUNT(*) AS n FROM tournaments").get() as { n: number };
   const qualifiers = db
@@ -372,6 +605,7 @@ export function getHomeStats() {
   const venues = db.prepare("SELECT COUNT(*) AS n FROM venues").get() as { n: number };
   const programs = db.prepare("SELECT COUNT(*) AS n FROM programs WHERE status = 'active'").get() as { n: number };
   const leagues = db.prepare("SELECT COUNT(*) AS n FROM leagues").get() as { n: number };
+  const camps = db.prepare("SELECT COUNT(*) AS n FROM camps").get() as { n: number };
 
   return {
     upcomingTournaments: Number(upcoming?.n || 0),
@@ -380,6 +614,7 @@ export function getHomeStats() {
     venueCount: Number(venues?.n || 0),
     programCount: Number(programs?.n || 0),
     leagueCount: Number(leagues?.n || 0),
+    campCount: Number(camps?.n || 0),
   };
 }
 
