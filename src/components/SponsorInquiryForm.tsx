@@ -14,10 +14,10 @@ const REGIONS = [
 ];
 
 const TIERS = [
+  "Founding Dual-Sport Bundle — $149/mo (PNW Hoops + PNW Soccer)",
   "Regional Hub Presenter (Tournament & Club Pages)",
   "Anchor Gym Guide Sponsor (Pacific Courts / EBC / Bellevue College / NW Sports Hub)",
   "Winter Feeder League Presenting Partner (ETL / WESCO / South End)",
-  "Dual-Sport Bundle (PNW Hoops + PNW Soccer)",
   "Custom Local Partnership",
 ];
 
@@ -76,18 +76,23 @@ export function SponsorInquiryForm() {
         <p className="text-sm text-slate-300 max-w-md mx-auto">
           Thanks, <strong className="text-white">{contactName}</strong>! Your local partnership inquiry for{" "}
           <strong className="text-amber-300">{businessName}</strong> is logged as #{submittedId}. We&rsquo;ll follow up
-          shortly with current regional availability and audience numbers.
+          shortly to confirm category availability and get your placement live within 3 business days.
         </p>
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="glass-panel rounded-2xl p-5 sm:p-7 border-amber-500/25 space-y-4">
+    <form
+      id="inquire"
+      onSubmit={handleSubmit}
+      className="glass-panel rounded-2xl p-5 sm:p-7 border-amber-500/25 space-y-4 scroll-mt-24"
+    >
       <div>
         <h2 className="font-display italic font-extrabold text-3xl text-white">INQUIRE ABOUT SPONSORSHIP</h2>
         <p className="text-sm text-slate-400 mt-1">
-          Simple monthly flat rates, zero ad-network clutter, and transparent monthly impression + click reports.
+          Founding Dual-Sport Bundle is $149/mo across pnwhoops.ai + pnwsoccer.ai — one sponsor per category,
+          month-to-month, 12-month rate lock, and monthly impression + click reports.
         </p>
       </div>
 
