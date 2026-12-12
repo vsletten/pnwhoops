@@ -70,66 +70,94 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AnalyticsBeacon />
         <Navbar />
         <main className="min-h-[calc(100vh-140px)]">{children}</main>
-        <footer className="border-t border-slate-800/80 bg-[#05080f]/95 mt-16">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-400">
-            <div>
-              <p className="text-slate-200 font-semibold">
-                PNW HOOPS · pnwhoops.ai · Washington &amp; Puget Sound Youth Basketball Hub
-              </p>
-              <p className="mt-1 max-w-2xl">
-                Independent, unofficial community-built directory for Girls &amp; Boys youth basketball families.
-                Not affiliated with PNW AAU, Tourney Machine, Exposure Events, HoopSource, or ETL.
-                Displays organizations, grades, gym venues, and tournament calendars only — zero player names, stats, or rosters.
-              </p>
+        <footer className="border-t border-slate-800/80 bg-[#05080f]/95 mt-16 print:hidden">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 text-xs text-slate-400">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
+              <div className="md:col-span-5 space-y-2">
+                <p className="text-slate-200 font-semibold tracking-wide">
+                  PNW HOOPS · pnwhoops.ai
+                </p>
+                <p className="leading-relaxed text-slate-300">
+                  Built by a local Eastside basketball &amp; soccer parent for Washington &amp; Puget Sound youth
+                  basketball families.
+                </p>
+                <p className="leading-relaxed text-slate-500">
+                  Independent, unofficial community directory — not affiliated with PNW AAU, Tourney Machine, Exposure
+                  Events, HoopSource, or ETL. Public organizations, grades, gym venues, and tournament calendars only;
+                  zero player names, stats, or rosters.
+                </p>
+              </div>
+
+              <div className="md:col-span-3 space-y-2.5">
+                <p className="text-[11px] uppercase tracking-wider font-bold text-slate-300">Explore</p>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+                  <Link href="/" className="text-amber-300 hover:text-amber-200 font-medium transition">
+                    Tournaments
+                  </Link>
+                  <Link href="/this-weekend" className="text-emerald-300 hover:text-emerald-200 font-medium transition">
+                    This Weekend
+                  </Link>
+                  <Link href="/season" className="text-cyan-300 hover:text-cyan-200 font-medium transition">
+                    Season Planner
+                  </Link>
+                  <Link href="/camps" className="text-emerald-300 hover:text-emerald-200 font-medium transition">
+                    Camps
+                  </Link>
+                  <Link href="/venues" className="text-cyan-300 hover:text-cyan-200 font-medium transition">
+                    Gym Guides
+                  </Link>
+                  <Link href="/guide" className="text-amber-300 hover:text-amber-200 font-medium transition">
+                    WA 101 Guide
+                  </Link>
+                  <Link href="/leagues" className="text-slate-300 hover:text-white font-medium transition">
+                    Leagues
+                  </Link>
+                  <Link href="/programs" className="text-slate-300 hover:text-white font-medium transition">
+                    Clubs
+                  </Link>
+                </div>
+              </div>
+
+              <div className="md:col-span-2 space-y-2.5">
+                <p className="text-[11px] uppercase tracking-wider font-bold text-slate-300">Community</p>
+                <div className="flex flex-col gap-2">
+                  <Link href="/about" className="text-slate-200 hover:text-amber-300 font-medium transition">
+                    About
+                  </Link>
+                  <Link href="/sponsors" className="text-amber-300/90 hover:text-amber-200 font-medium transition">
+                    Local Sponsors
+                  </Link>
+                  <Link href="/tryouts" className="text-cyan-300 hover:text-cyan-200 transition">
+                    Tryouts
+                  </Link>
+                  <Link href="/status" className="text-slate-300 hover:text-white transition">
+                    Data &amp; Sync
+                  </Link>
+                  <Link href="/privacy" className="text-slate-300 hover:text-white transition">
+                    Privacy
+                  </Link>
+                </div>
+              </div>
+
+              <div className="md:col-span-2 space-y-2.5">
+                <p className="text-[11px] uppercase tracking-wider font-bold text-slate-300">Sister Site</p>
+                <div className="flex flex-col gap-2">
+                  <a
+                    href="https://pnwsoccer.ai"
+                    className="text-emerald-300 hover:text-emerald-200 font-semibold transition"
+                  >
+                    PNW Soccer ↗
+                  </a>
+                  <p className="text-[11px] text-slate-500 leading-relaxed">
+                    Washington &amp; Pacific Northwest youth soccer schedules, venues &amp; clubs.
+                  </p>
+                </div>
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <Link href="/" className="text-amber-300 hover:text-amber-200 font-semibold transition">
-                Tournaments
-              </Link>
-              <span>·</span>
-              <Link href="/this-weekend" className="text-emerald-300 hover:text-emerald-200 font-semibold transition">
-                This Weekend
-              </Link>
-              <span>·</span>
-              <Link href="/season" className="text-cyan-300 hover:text-cyan-200 font-semibold transition">
-                Season Planner
-              </Link>
-              <span>·</span>
-              <Link href="/camps" className="text-emerald-300 hover:text-emerald-200 font-semibold transition">
-                Camps
-              </Link>
-              <span>·</span>
-              <Link href="/guide" className="text-amber-300 hover:text-amber-200 font-semibold transition">
-                WA 101 Guide
-              </Link>
-              <span>·</span>
-              <Link href="/venues" className="text-cyan-300 hover:text-cyan-200 font-semibold transition">
-                Gym Guides
-              </Link>
-              <span>·</span>
-              <Link href="/leagues" className="text-slate-200 hover:text-white font-semibold transition">
-                Leagues
-              </Link>
-              <span>·</span>
-              <Link href="/programs" className="text-slate-200 hover:text-white font-semibold transition">
-                Clubs
-              </Link>
-              <span>·</span>
-              <Link href="/tryouts" className="text-cyan-300 hover:text-cyan-200 font-semibold transition">
-                Tryouts
-              </Link>
-              <span>·</span>
-              <Link href="/sponsors" className="text-amber-300/90 hover:text-amber-200 font-semibold transition">
-                Sponsors
-              </Link>
-              <span>·</span>
-              <Link href="/status" className="text-slate-400 hover:text-slate-200 transition">
-                Sync
-              </Link>
-              <span>·</span>
-              <Link href="/privacy" className="text-slate-400 hover:text-slate-200 transition">
-                Privacy
-              </Link>
+
+            <div className="mt-8 pt-5 border-t border-slate-800/70 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[11px] text-slate-500">
+              <span>2026–27 Season · Made in Washington for PNW youth basketball families</span>
+              <span>Zero ad trackers · Zero youth player personal data</span>
             </div>
           </div>
         </footer>
