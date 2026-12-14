@@ -221,7 +221,11 @@ export function ProgramsDirectoryClient({ programs }: ProgramsDirectoryClientPro
                         <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300 block">
                           {programTypeLabel(p.program_type)}
                         </span>
-                        <h3 className="font-bold text-base text-white leading-snug">{p.name}</h3>
+                        <Link href={`/programs/${p.slug}`} className="group inline-block">
+                          <h3 className="font-bold text-base text-white group-hover:text-amber-300 leading-snug transition">
+                            {p.name}
+                          </h3>
+                        </Link>
                       </div>
                     </div>
                   </div>
@@ -299,14 +303,22 @@ export function ProgramsDirectoryClient({ programs }: ProgramsDirectoryClientPro
                     )}
                   </div>
 
-                  {p.home_venue_slug && (
+                  <div className="flex items-center gap-3">
                     <Link
-                      href={`/venues/${p.home_venue_slug}`}
-                      className="text-xs text-cyan-400 hover:underline inline-flex items-center gap-0.5 font-semibold"
+                      href={`/programs/${p.slug}`}
+                      className="text-xs text-white hover:text-amber-300 inline-flex items-center gap-0.5 font-semibold transition"
                     >
-                      Home Gym <ArrowRight className="w-3 h-3" />
+                      Profile <ArrowRight className="w-3 h-3" />
                     </Link>
-                  )}
+                    {p.home_venue_slug && (
+                      <Link
+                        href={`/venues/${p.home_venue_slug}`}
+                        className="text-xs text-cyan-400 hover:underline inline-flex items-center gap-0.5 font-semibold"
+                      >
+                        Home Gym
+                      </Link>
+                    )}
+                  </div>
                 </div>
               </article>
             );

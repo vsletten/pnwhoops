@@ -805,7 +805,9 @@ export function MyFamilyClient({ tournaments, programs, camps }: MyFamilyClientP
               <div key={p.slug} className="rounded-xl bg-slate-900/80 border border-slate-800 p-4 space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="font-bold text-sm text-white">{p.name}</div>
+                    <Link href={`/programs/${p.slug}`} className="font-bold text-sm text-white hover:text-amber-300 transition block">
+                      {p.name}
+                    </Link>
                     <div className="text-[11px] text-slate-400">
                       {p.circuit} · {p.genders} · Grades {p.grades}
                     </div>

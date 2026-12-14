@@ -88,10 +88,38 @@ export default async function VenueDetailPage({ params }: { params: Promise<{ sl
       "@type": "SportsEvent",
       name: t.name,
       sport: "Basketball",
+      url: `https://pnwhoops.ai/tournaments/${t.slug}`,
       startDate: t.start_date,
       endDate: t.end_date,
+      eventStatus: "https://schema.org/EventScheduled",
       eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-      organizer: { "@type": "Organization", name: t.operator_name },
+      image: ["https://pnwhoops.ai/opengraph-image"],
+      description: `${t.genders} · Grades ${t.grades} · ${t.divisions}. ${t.summary}`,
+      location: {
+        "@type": "Place",
+        name: venue.name,
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: venue.address,
+          addressLocality: venue.city,
+          addressRegion: venue.state,
+          addressCountry: "US",
+        },
+      },
+      performer: {
+        "@type": "SportsOrganization",
+        name: t.operator_name,
+        ...(t.operator_slug
+          ? { url: `https://pnwhoops.ai/programs/${t.operator_slug}` }
+          : t.source_url
+            ? { url: t.source_url }
+            : {}),
+      },
+      organizer: {
+        "@type": "Organization",
+        name: t.operator_name,
+        ...(t.source_url ? { url: t.source_url } : {}),
+      },
     })),
   };
 
@@ -278,7 +306,9 @@ export default async function VenueDetailPage({ params }: { params: Promise<{ sl
             {programs.map((p) => (
               <div key={p.slug} className="rounded-xl bg-slate-900/75 border border-slate-800 p-4 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-sm text-white">{p.name}</span>
+                  <Link href={`/programs/${p.slug}`} className="font-bold text-sm text-white hover:text-amber-300 transition">
+                    {p.name}
+                  </Link>
                   <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-800 text-amber-300 shrink-0">
                     {p.genders}
                   </span>

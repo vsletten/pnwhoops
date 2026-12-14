@@ -314,8 +314,9 @@ export function CampsDirectoryClient({ camps }: CampsDirectoryClientProps) {
               const mapHref = googleMapsUrl(c.venue_name, null, `${c.city}, ${c.state}`);
               return (
                 <article
+                  id={c.slug}
                   key={c.slug}
-                  className="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-emerald-400/45 transition"
+                  className="scroll-mt-24 glass-panel rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-emerald-400/45 transition"
                 >
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">

@@ -9,6 +9,7 @@ import {
   CalendarDays,
   ChevronDown,
   ClipboardList,
+  Compass,
   Dribbble,
   GraduationCap,
   Heart,
@@ -37,7 +38,8 @@ import { FeedbackModal } from "./FeedbackModal";
 
 const EXPLORE_ITEMS = [
   { href: "/guide", label: "WA Hoops 101 & Matcher", desc: "New parent guide & path finder", icon: BookOpen, tone: "text-amber-300" },
-  { href: "/tryouts", label: "Tryout Windows", desc: "Spring AAU & Fall HS Feeder cycles", icon: Sparkles, tone: "text-cyan-300" },
+  { href: "/regions", label: "Regional & City Hubs", desc: "Eastside, Seattle, WESCO, South Sound & Spokane", icon: Compass, tone: "text-cyan-300" },
+  { href: "/tryouts", label: "Tryout Windows", desc: "Spring AAU & Fall HS Feeder cycles", icon: Sparkles, tone: "text-emerald-300" },
   { href: "/programs", label: "Clubs & Feeders", desc: "Verified AAU clubs, academies & feeders", icon: Users, tone: "text-emerald-300" },
   { href: "/leagues", label: "Winter Feeder Leagues", desc: "ETL, WESCO, South End & PEAK", icon: Trophy, tone: "text-amber-300" },
   { href: "/status", label: "Data & Sync", desc: "Feed freshness & traffic snapshot", icon: Activity, tone: "text-slate-300" },

@@ -12,10 +12,12 @@ import {
   Check,
   CheckCircle2,
   ClipboardList,
+  Crosshair,
   ExternalLink,
   Heart,
   Link2,
   MapPin,
+  Navigation,
   PlusCircle,
   Search,
   Sparkles,
@@ -27,9 +29,18 @@ import type { FamilyPreset, TournamentRow } from "@/lib/db";
 import { googleMapsUrl, platformLabel, seasonTypeLabel } from "@/lib/venues";
 import { getFamilyPresets, getSavedEventSlugs, toggleSavedEvent } from "@/lib/family-store";
 import { formatDateRange, formatPresetSummary, pacificTodayIso } from "@/lib/hoops-utils";
+import {
+  estimateRoadDrive,
+  formatDriveShort,
+  haversineMiles,
+  resolveCityCoords,
+  WA_CITY_PRESETS,
+  type GeoPoint,
+} from "@/lib/geo";
 
 interface TournamentsFinderClientProps {
   tournaments: TournamentRow[];
+  venuesBySlug?: Record<string, { lat: number | null; lng: number | null }>;
 }
 
 function monthKey(iso: string): string {
@@ -53,7 +64,7 @@ const GRADE_OPTIONS = [
   { id: "hs", label: "High School (9th–12th)" },
 ] as const;
 
-export function TournamentsFinderClient({ tournaments }: TournamentsFinderClientProps) {
+export function TournamentsFinderClient({ tournaments, venuesBySlug = {} }: TournamentsFinderClientProps) {
   const [quickTab, setQuickTab] = useState<"upcoming" | "qualifiers" | "winter" | "spring_summer" | "all">("upcoming");
   const [genderFilter, setGenderFilter] = useState<"all" | "Girls" | "Boys">("all");
   const [gradeFilter, setGradeFilter] = useState<string>("all");
@@ -61,6 +72,11 @@ export function TournamentsFinderClient({ tournaments }: TournamentsFinderClient
   const [regionFilter, setRegionFilter] = useState<string>("all");
   const [aauFilter, setAauFilter] = useState<"all" | "no_aau" | "aau">("all");
   const [query, setQuery] = useState("");
+  const [fromCityId, setFromCityId] = useState<string>("");
+  const [geoPoint, setGeoPoint] = useState<GeoPoint | null>(null);
+  const [geoStatus, setGeoStatus] = useState<string | null>(null);
+  const [radiusMiles, setRadiusMiles] = useState<number>(0);
+  const [sortBy, setSortBy] = useState<"date" | "closest">("date");
   const [savedSlugs, setSavedSlugs] = useState<string[]>([]);
   const [familyPresets, setFamilyPresets] = useState<FamilyPreset[]>([]);
   const [activePresetId, setActivePresetId] = useState<string | null>(null);
@@ -114,6 +130,11 @@ export function TournamentsFinderClient({ tournaments }: TournamentsFinderClient
     if (aau === "no_aau" || aau === "aau") setAauFilter(aau);
     const q = params.get("q");
     if (q) setQuery(q);
+    const from = params.get("from");
+    if (from && WA_CITY_PRESETS.some((c) => c.id === from)) setFromCityId(from);
+    const rad = Number(params.get("radius") || "0");
+    if ([15, 30, 60].includes(rad)) setRadiusMiles(rad);
+    if (params.get("sort") === "closest") setSortBy("closest");
     setUrlHydrated(true);
   }, []);
 
@@ -128,10 +149,35 @@ export function TournamentsFinderClient({ tournaments }: TournamentsFinderClient
     if (regionFilter !== "all") params.set("region", regionFilter);
     if (aauFilter !== "all") params.set("aau", aauFilter);
     if (query.trim()) params.set("q", query.trim());
+    if (fromCityId) params.set("from", fromCityId);
+    if (radiusMiles > 0) params.set("radius", String(radiusMiles));
+    if (sortBy === "closest" && (fromCityId || geoPoint)) params.set("sort", "closest");
     const qs = params.toString();
     const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
     window.history.replaceState({}, "", nextUrl);
-  }, [urlHydrated, quickTab, genderFilter, gradeFilter, monthFilter, regionFilter, aauFilter, query]);
+  }, [
+    urlHydrated,
+    quickTab,
+    genderFilter,
+    gradeFilter,
+    monthFilter,
+    regionFilter,
+    aauFilter,
+    query,
+    fromCityId,
+    radiusMiles,
+    sortBy,
+    geoPoint,
+  ]);
+
+  const userOrigin = useMemo<{ label: string; point: GeoPoint } | null>(() => {
+    if (geoPoint) return { label: "My Location", point: geoPoint };
+    if (fromCityId) {
+      const c = WA_CITY_PRESETS.find((x) => x.id === fromCityId);
+      if (c) return { label: c.label, point: { lat: c.lat, lng: c.lng } };
+    }
+    return null;
+  }, [geoPoint, fromCityId]);
 
   const today = pacificTodayIso();
   const hasCustomFilter =
@@ -141,7 +187,26 @@ export function TournamentsFinderClient({ tournaments }: TournamentsFinderClient
     monthFilter !== "all" ||
     regionFilter !== "all" ||
     aauFilter !== "all" ||
+    Boolean(userOrigin) ||
+    radiusMiles > 0 ||
     query.trim().length > 0;
+
+  function handleUseMyLocation() {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGeoStatus("Location unavailable — select your WA city.");
+      return;
+    }
+    setGeoStatus("Locating (stays in browser)...");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setFromCityId("");
+        setGeoPoint({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setGeoStatus(null);
+      },
+      () => setGeoStatus("Permission declined — pick a WA city instead."),
+      { enableHighAccuracy: false, timeout: 8000 }
+    );
+  }
 
   function applyPreset(preset: FamilyPreset) {
     if (activePresetId === preset.id) {
@@ -168,39 +233,77 @@ export function TournamentsFinderClient({ tournaments }: TournamentsFinderClient
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return tournaments.filter((t) => {
-      const isUpcoming = t.end_date >= today;
-      if (quickTab === "upcoming" && !isUpcoming) return false;
-      if (quickTab === "qualifiers" && (!t.is_state_qualifier || !isUpcoming)) return false;
-      if (quickTab === "winter" && t.season_type !== "winter_select") return false;
-      if (quickTab === "spring_summer" && t.season_type === "winter_select") return false;
+    const items = tournaments
+      .map((t) => {
+        const venueCoord = t.primary_venue_slug ? venuesBySlug[t.primary_venue_slug] : null;
+        const pt =
+          venueCoord && typeof venueCoord.lat === "number" && typeof venueCoord.lng === "number"
+            ? { lat: venueCoord.lat, lng: venueCoord.lng }
+            : resolveCityCoords(t.city, t.region);
+        const straightMiles = userOrigin && pt ? haversineMiles(userOrigin.point, pt) : null;
+        const roadMiles = straightMiles !== null ? estimateRoadDrive(straightMiles).roadMiles : null;
+        return { tournament: t, straightMiles, roadMiles };
+      })
+      .filter(({ tournament: t, roadMiles }) => {
+        const isUpcoming = t.end_date >= today;
+        if (quickTab === "upcoming" && !isUpcoming) return false;
+        if (quickTab === "qualifiers" && (!t.is_state_qualifier || !isUpcoming)) return false;
+        if (quickTab === "winter" && t.season_type !== "winter_select") return false;
+        if (quickTab === "spring_summer" && t.season_type === "winter_select") return false;
 
-      if (genderFilter === "Girls" && !t.genders.toLowerCase().includes("girl")) return false;
-      if (genderFilter === "Boys" && !t.genders.toLowerCase().includes("boy")) return false;
+        if (genderFilter === "Girls" && !t.genders.toLowerCase().includes("girl")) return false;
+        if (genderFilter === "Boys" && !t.genders.toLowerCase().includes("boy")) return false;
 
-      if (gradeFilter !== "all") {
-        if (gradeFilter === "hs") {
-          if (t.max_grade < 9) return false;
-        } else {
-          const g = parseInt(gradeFilter, 10);
-          if (g < t.min_grade || g > t.max_grade) return false;
+        if (gradeFilter !== "all") {
+          if (gradeFilter === "hs") {
+            if (t.max_grade < 9) return false;
+          } else {
+            const g = parseInt(gradeFilter, 10);
+            if (g < t.min_grade || g > t.max_grade) return false;
+          }
         }
-      }
 
-      if (monthFilter !== "all" && monthKey(t.start_date) !== monthFilter) return false;
-      if (regionFilter !== "all" && t.region !== regionFilter) return false;
+        if (monthFilter !== "all" && monthKey(t.start_date) !== monthFilter) return false;
+        if (regionFilter !== "all" && t.region !== regionFilter) return false;
 
-      if (aauFilter === "no_aau" && t.aau_required === 1) return false;
-      if (aauFilter === "aau" && t.aau_required !== 1) return false;
+        if (aauFilter === "no_aau" && t.aau_required === 1) return false;
+        if (aauFilter === "aau" && t.aau_required !== 1) return false;
 
-      if (q) {
-        const hay =
-          `${t.name} ${t.operator_name} ${t.venue_name} ${t.city} ${t.region} ${t.grades} ${t.genders} ${t.divisions} ${t.summary} ${platformLabel(t.platform)}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [tournaments, quickTab, genderFilter, gradeFilter, monthFilter, regionFilter, aauFilter, query, today]);
+        if (userOrigin && radiusMiles > 0 && (roadMiles === null || roadMiles > radiusMiles)) return false;
+
+        if (q) {
+          const hay =
+            `${t.name} ${t.operator_name} ${t.venue_name} ${t.city} ${t.region} ${t.grades} ${t.genders} ${t.divisions} ${t.summary} ${platformLabel(t.platform)}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+    if (sortBy === "closest" && userOrigin) {
+      items.sort((a, b) => {
+        const da = a.straightMiles ?? 9999;
+        const db = b.straightMiles ?? 9999;
+        if (da !== db) return da - db;
+        return a.tournament.start_date.localeCompare(b.tournament.start_date);
+      });
+    }
+
+    return items;
+  }, [
+    tournaments,
+    venuesBySlug,
+    userOrigin,
+    radiusMiles,
+    sortBy,
+    quickTab,
+    genderFilter,
+    gradeFilter,
+    monthFilter,
+    regionFilter,
+    aauFilter,
+    query,
+    today,
+  ]);
 
   function handlePinToggle(slug: string) {
     const next = toggleSavedEvent(slug);
@@ -215,6 +318,11 @@ export function TournamentsFinderClient({ tournaments }: TournamentsFinderClient
     setRegionFilter("all");
     setAauFilter("all");
     setQuery("");
+    setFromCityId("");
+    setGeoPoint(null);
+    setGeoStatus(null);
+    setRadiusMiles(0);
+    setSortBy("date");
     setActivePresetId(null);
   }
 
@@ -417,6 +525,94 @@ export function TournamentsFinderClient({ tournaments }: TournamentsFinderClient
             </select>
           </div>
 
+          {/* Near Me / Drive Distance Strip */}
+          <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-800/80">
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-cyan-300">
+              <Navigation className="w-3 h-3" /> Drive Radius:
+            </span>
+            <select
+              aria-label="Calculate tournament drive distance from city"
+              value={fromCityId}
+              onChange={(e) => {
+                setGeoPoint(null);
+                setGeoStatus(null);
+                setFromCityId(e.target.value);
+                if (!e.target.value) {
+                  setRadiusMiles(0);
+                  setSortBy("date");
+                }
+              }}
+              className="px-2.5 py-1.5 rounded-lg bg-slate-950/90 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-cyan-400"
+            >
+              <option value="">From WA City...</option>
+              {WA_CITY_PRESETS.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={handleUseMyLocation}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-400/35 text-cyan-200 hover:bg-cyan-500/25 text-xs font-bold cursor-pointer transition"
+              title="Calculate drive times privately in your browser"
+            >
+              <Crosshair className="w-3 h-3" /> Near Me
+            </button>
+            <select
+              aria-label="Filter tournaments by max drive radius"
+              disabled={!userOrigin}
+              value={radiusMiles}
+              onChange={(e) => setRadiusMiles(Number(e.target.value))}
+              className="px-2.5 py-1.5 rounded-lg bg-slate-950/90 border border-slate-700 text-xs text-slate-200 disabled:opacity-45"
+            >
+              <option value={0}>Any Distance</option>
+              <option value={15}>≤ 15 mi</option>
+              <option value={30}>≤ 30 mi</option>
+              <option value={60}>≤ 60 mi</option>
+            </select>
+            {userOrigin && (
+              <>
+                <div className="inline-flex items-center rounded-lg bg-slate-950 border border-slate-800 p-0.5 text-[11px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => setSortBy("date")}
+                    className={`px-2 py-1 rounded-md cursor-pointer transition ${
+                      sortBy === "date" ? "bg-amber-400 text-slate-950" : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    By Date
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSortBy("closest")}
+                    className={`px-2 py-1 rounded-md cursor-pointer transition ${
+                      sortBy === "closest" ? "bg-cyan-400 text-slate-950" : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    Closest
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFromCityId("");
+                    setGeoPoint(null);
+                    setRadiusMiles(0);
+                    setSortBy("date");
+                  }}
+                  className="text-[11px] text-slate-400 hover:text-white inline-flex items-center gap-0.5 cursor-pointer"
+                >
+                  <X className="w-3 h-3" /> Clear
+                </button>
+              </>
+            )}
+            {geoStatus && <span className="text-[11px] text-amber-300">{geoStatus}</span>}
+            <Link href="/venues" className="text-[11px] text-amber-300 hover:underline ml-auto font-semibold">
+              Interactive Gym Map →
+            </Link>
+          </div>
+
           {/* My Household Quick-Filter Strip (when family presets exist) */}
           {familyPresets.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 pb-1 border-b border-slate-800/80">
@@ -488,7 +684,7 @@ export function TournamentsFinderClient({ tournaments }: TournamentsFinderClient
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {filtered.map((t) => {
+            {filtered.map(({ tournament: t, straightMiles }) => {
               const isConfirmed = t.date_confidence === "confirmed";
               const isSaved = savedSlugs.includes(t.slug);
               const mapHref = googleMapsUrl(t.venue_name, null, `${t.city}, ${t.state}`);
@@ -506,9 +702,16 @@ export function TournamentsFinderClient({ tournaments }: TournamentsFinderClient
                   <div className="space-y-3">
                     {/* Top meta row */}
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-300 tabular-nums">
-                        <Calendar className="w-3.5 h-3.5 text-cyan-400" />
-                        {formatDateRange(t.start_date, t.end_date)}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <div className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-300 tabular-nums">
+                          <Calendar className="w-3.5 h-3.5 text-cyan-400" />
+                          {formatDateRange(t.start_date, t.end_date)}
+                        </div>
+                        {straightMiles !== null && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-cyan-500/15 text-cyan-200 border border-cyan-400/35 tabular-nums">
+                            <Navigation className="w-2.5 h-2.5" /> {formatDriveShort(straightMiles)}
+                          </span>
+                        )}
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5">
                         {t.is_state_qualifier === 1 && (

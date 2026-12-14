@@ -62,6 +62,13 @@ export function classifyPath(pathname: string): { pathGroup: string; entitySlug:
   if (clean.startsWith("/camps")) return { pathGroup: "camps", entitySlug: "" };
   if (clean.startsWith("/guide")) return { pathGroup: "guide", entitySlug: "" };
   if (clean.startsWith("/tryouts")) return { pathGroup: "tryouts", entitySlug: "" };
+  if (clean.startsWith("/regions/")) {
+    return { pathGroup: "region", entitySlug: clean.slice("/regions/".length).split("/")[0] || "" };
+  }
+  if (clean === "/regions") return { pathGroup: "regions", entitySlug: "" };
+  if (clean.startsWith("/programs/")) {
+    return { pathGroup: "program", entitySlug: clean.slice("/programs/".length).split("/")[0] || "" };
+  }
   if (clean.startsWith("/programs")) return { pathGroup: "programs", entitySlug: "" };
   if (clean.startsWith("/leagues")) return { pathGroup: "leagues", entitySlug: "" };
   if (clean.startsWith("/my-family")) return { pathGroup: "my-family", entitySlug: "" };
@@ -81,6 +88,11 @@ export function recordPageView(opts: { pathname: string; ip: string; userAgent: 
   } else if (pathGroup === "tournament" && entitySlug) {
     const row = db.prepare("SELECT region FROM tournaments WHERE slug = ?").get(entitySlug) as { region?: string } | undefined;
     if (row?.region) region = row.region;
+  } else if (pathGroup === "program" && entitySlug) {
+    const row = db.prepare("SELECT region FROM programs WHERE slug = ?").get(entitySlug) as { region?: string } | undefined;
+    if (row?.region) region = row.region;
+  } else if (pathGroup === "region" && entitySlug) {
+    region = entitySlug;
   }
 
   db.prepare(

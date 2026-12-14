@@ -26,6 +26,7 @@ import {
   matchesPresetGrade,
   pacificTodayIso,
 } from "@/lib/hoops-utils";
+import { getRegionSlugByName } from "@/lib/regions";
 
 interface HoopsGuideMatcherClientProps {
   tournaments: TournamentRow[];
@@ -332,15 +333,13 @@ export function HoopsGuideMatcherClient({
               {matchedFeeders.length > 0 && (
                 <div className="pt-1 flex flex-wrap gap-1.5">
                   {matchedFeeders.map((f) => (
-                    <a
+                    <Link
                       key={f.slug}
-                      href={f.tryouts_url || f.website || "/programs"}
-                      target={f.tryouts_url || f.website ? "_blank" : undefined}
-                      rel={f.tryouts_url || f.website ? "noreferrer" : undefined}
+                      href={`/programs/${f.slug}`}
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 hover:border-emerald-400/50 text-[11px] font-semibold text-slate-200 hover:text-emerald-200 transition"
                     >
-                      {f.short_name} <ExternalLink className="w-2.5 h-2.5" />
-                    </a>
+                      {f.short_name}
+                    </Link>
                   ))}
                 </div>
               )}
@@ -366,7 +365,9 @@ export function HoopsGuideMatcherClient({
                 className="rounded-lg bg-slate-950/80 border border-slate-800 px-3 py-2 flex items-center justify-between gap-2"
               >
                 <div className="min-w-0">
-                  <div className="font-bold text-xs text-white truncate">{p.name}</div>
+                  <Link href={`/programs/${p.slug}`} className="font-bold text-xs text-white hover:text-amber-300 block truncate transition">
+                    {p.name}
+                  </Link>
                   <div className="text-[11px] text-slate-400 truncate">
                     {p.city} · {p.tryout_window}
                   </div>
@@ -462,11 +463,18 @@ export function HoopsGuideMatcherClient({
       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs">
         <span className="text-slate-400 inline-flex items-center gap-1">
           <MapPin className="w-3.5 h-3.5 text-amber-400" />
-          Want to see where weekend games happen in {region}?
+          Want the full local breakdown for {region}?
         </span>
-        <Link href="/venues" className="font-bold text-amber-300 hover:underline">
-          Explore Puget Sound Multi-Court Gym Guides →
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          {getRegionSlugByName(region) && (
+            <Link href={`/regions/${getRegionSlugByName(region)}`} className="font-bold text-cyan-300 hover:underline">
+              Open {region} Regional Hub →
+            </Link>
+          )}
+          <Link href="/venues" className="font-bold text-amber-300 hover:underline">
+            Interactive Gym Map →
+          </Link>
+        </div>
       </div>
     </section>
   );

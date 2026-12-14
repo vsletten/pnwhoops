@@ -68,8 +68,18 @@ export default async function TournamentDetailPage({ params }: { params: Promise
     endDate: t.end_date,
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     eventStatus: "https://schema.org/EventScheduled",
+    image: ["https://pnwhoops.ai/opengraph-image"],
     url: `https://pnwhoops.ai/tournaments/${t.slug}`,
     description: `${t.genders} · Grades ${t.grades} · ${t.divisions} · ${t.game_guarantee}. ${t.summary}`,
+    performer: {
+      "@type": "SportsOrganization",
+      name: t.operator_name,
+      ...(operatorProgram
+        ? { url: `https://pnwhoops.ai/programs/${operatorProgram.slug}` }
+        : t.source_url
+          ? { url: t.source_url }
+          : {}),
+    },
     organizer: {
       "@type": "Organization",
       name: t.operator_name,
@@ -354,10 +364,10 @@ export default async function TournamentDetailPage({ params }: { params: Promise
         </div>
         {operatorProgram && (
           <Link
-            href="/programs"
+            href={`/programs/${operatorProgram.slug}`}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-cyan-300 hover:border-cyan-400/50 text-xs font-semibold shrink-0 transition"
           >
-            <Info className="w-3.5 h-3.5" /> View in Clubs &amp; Operators Directory
+            <Info className="w-3.5 h-3.5" /> View {operatorProgram.short_name} Profile
           </Link>
         )}
       </section>

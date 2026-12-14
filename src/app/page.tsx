@@ -23,6 +23,10 @@ export default function HomePage() {
   const venues = HERO_VENUE_ORDER.map((slug) => allVenues.find((v) => v.slug === slug)).filter(
     (v): v is NonNullable<typeof v> => Boolean(v)
   );
+  const venuesBySlug: Record<string, { lat: number | null; lng: number | null }> = {};
+  for (const v of allVenues) {
+    venuesBySlug[v.slug] = { lat: v.lat, lng: v.lng };
+  }
   const stats = getHomeStats();
   const weekendSlate = getWeekendSlate();
 
@@ -53,11 +57,22 @@ export default function HomePage() {
             endDate: t.end_date,
             eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
             eventStatus: "https://schema.org/EventScheduled",
+            image: ["https://pnwhoops.ai/opengraph-image"],
             url: `https://pnwhoops.ai/tournaments/${t.slug}`,
             description: `${t.genders} Grades ${t.grades} · ${t.divisions} · ${t.summary}`,
+            performer: {
+              "@type": "SportsOrganization",
+              name: t.operator_name,
+              ...(t.operator_slug
+                ? { url: `https://pnwhoops.ai/programs/${t.operator_slug}` }
+                : t.source_url
+                  ? { url: t.source_url }
+                  : {}),
+            },
             organizer: {
               "@type": "Organization",
               name: t.operator_name,
+              ...(t.source_url ? { url: t.source_url } : {}),
             },
             location: {
               "@type": "Place",
@@ -216,7 +231,7 @@ export default function HomePage() {
       <SponsorSlot slot="hub_banner" region="Eastside" />
 
       {/* Main Tournament Finder */}
-      <TournamentsFinderClient tournaments={tournaments} />
+      <TournamentsFinderClient tournaments={tournaments} venuesBySlug={venuesBySlug} />
     </div>
   );
 }

@@ -27,10 +27,27 @@ export default function CampsPage() {
         "@type": "SportsEvent",
         name: c.name,
         sport: "Basketball",
+        url: `https://pnwhoops.ai/camps#${c.slug}`,
         startDate: c.start_date,
         endDate: c.end_date,
+        eventStatus: "https://schema.org/EventScheduled",
+        eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+        image: ["https://pnwhoops.ai/opengraph-image"],
         description: `${c.genders} · Grades ${c.grades} · ${c.skill_level}. ${c.summary}`,
-        organizer: { "@type": "Organization", name: c.host_org },
+        performer: {
+          "@type": "SportsOrganization",
+          name: c.host_org,
+          ...(c.program_slug
+            ? { url: `https://pnwhoops.ai/programs/${c.program_slug}` }
+            : c.website_url
+              ? { url: c.website_url }
+              : {}),
+        },
+        organizer: {
+          "@type": "Organization",
+          name: c.host_org,
+          ...(c.website_url ? { url: c.website_url } : {}),
+        },
         location: {
           "@type": "Place",
           name: c.venue_name,

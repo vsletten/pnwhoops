@@ -10,6 +10,7 @@ import {
 } from "./db";
 import { SEED_CAMPS, SEED_LEAGUES, SEED_PROGRAMS, SEED_TOURNAMENTS, SEED_VENUES } from "./seed-data";
 import { getTargetWeekendWindow, pacificTodayIso } from "./hoops-utils";
+import { getRegionHubBySlug, REGION_HUBS, type RegionHubConfig } from "./regions";
 
 let _seeded = false;
 
@@ -625,4 +626,199 @@ export function getRecentSyncRuns(limit = 12): SyncRunRow[] {
     .prepare("SELECT * FROM sync_runs ORDER BY id DESC LIMIT ?")
     .all(limit)
     .map((r) => plain<SyncRunRow>(r));
+}
+
+export function getProgramDetail(slug: string): {
+  program: ProgramRow;
+  mergedInto: ProgramRow | null;
+  homeVenue: VenueRow | null;
+  hostedTournaments: TournamentRow[];
+  homeVenueTournaments: TournamentRow[];
+  camps: CampRow[];
+  regionalLeagues: LeagueRow[];
+  siblingPrograms: ProgramRow[];
+} | null {
+  ensureSeeded();
+  const db = getDb();
+  const row = db.prepare("SELECT * FROM programs WHERE slug = ?").get(slug);
+  if (!row) return null;
+  const program = plain<ProgramRow>(row);
+
+  const mergedRow = program.merged_into_slug
+    ? db.prepare("SELECT * FROM programs WHERE slug = ?").get(program.merged_into_slug)
+    : null;
+  const mergedInto = mergedRow ? plain<ProgramRow>(mergedRow) : null;
+
+  const venueRow = program.home_venue_slug
+    ? db.prepare("SELECT * FROM venues WHERE slug = ?").get(program.home_venue_slug)
+    : null;
+  const homeVenue = venueRow ? plain<VenueRow>(venueRow) : null;
+
+  const today = pacificTodayIso();
+
+  const hostedTournaments = db
+    .prepare("SELECT * FROM tournaments WHERE operator_slug = ? ORDER BY start_date ASC, name ASC")
+    .all(program.slug)
+    .map((r) => plain<TournamentRow>(r));
+
+  const homeVenueTournaments = program.home_venue_slug
+    ? db
+        .prepare(
+          `SELECT * FROM tournaments
+           WHERE primary_venue_slug = ? AND (operator_slug IS NULL OR operator_slug != ?) AND end_date >= ?
+           ORDER BY start_date ASC LIMIT 6`
+        )
+        .all(program.home_venue_slug, program.slug, today)
+        .map((r) => plain<TournamentRow>(r))
+    : [];
+
+  const camps = db
+    .prepare("SELECT * FROM camps WHERE program_slug = ? ORDER BY start_date ASC")
+    .all(program.slug)
+    .map((r) => plain<CampRow>(r));
+
+  const regionalLeagues = db
+    .prepare("SELECT * FROM leagues WHERE region = ? ORDER BY id ASC")
+    .all(program.region)
+    .map((r) => plain<LeagueRow>(r));
+
+  const siblingPrograms = db
+    .prepare(
+      `SELECT * FROM programs
+       WHERE region = ? AND slug != ? AND status = 'active'
+       ORDER BY CASE WHEN program_type = ? THEN 0 ELSE 1 END, name ASC
+       LIMIT 6`
+    )
+    .all(program.region, program.slug, program.program_type)
+    .map((r) => plain<ProgramRow>(r));
+
+  return {
+    program,
+    mergedInto,
+    homeVenue,
+    hostedTournaments,
+    homeVenueTournaments,
+    camps,
+    regionalLeagues,
+    siblingPrograms,
+  };
+}
+
+export interface RegionSummaryItem {
+  config: RegionHubConfig;
+  upcomingTournaments: number;
+  venueCount: number;
+  programCount: number;
+  leagueCount: number;
+  campCount: number;
+}
+
+export function getAllRegionSummaries(): RegionSummaryItem[] {
+  ensureSeeded();
+  const db = getDb();
+  const today = pacificTodayIso();
+
+  return REGION_HUBS.map((config) => {
+    const r = config.regionName;
+    const t = db
+      .prepare("SELECT COUNT(*) AS n FROM tournaments WHERE region = ? AND end_date >= ?")
+      .get(r, today) as { n: number };
+    const v = db.prepare("SELECT COUNT(*) AS n FROM venues WHERE region = ?").get(r) as { n: number };
+    const p = db
+      .prepare("SELECT COUNT(*) AS n FROM programs WHERE region = ? AND status = 'active'")
+      .get(r) as { n: number };
+    const l = db.prepare("SELECT COUNT(*) AS n FROM leagues WHERE region = ?").get(r) as { n: number };
+    const c = db.prepare("SELECT COUNT(*) AS n FROM camps WHERE region = ?").get(r) as { n: number };
+
+    return {
+      config,
+      upcomingTournaments: Number(t?.n || 0),
+      venueCount: Number(v?.n || 0),
+      programCount: Number(p?.n || 0),
+      leagueCount: Number(l?.n || 0),
+      campCount: Number(c?.n || 0),
+    };
+  });
+}
+
+export function getRegionHubDetail(regionSlug: string): {
+  config: RegionHubConfig;
+  tournaments: TournamentRow[];
+  nearbyTournaments: TournamentRow[];
+  venues: VenueWithCount[];
+  leagues: LeagueRow[];
+  programs: ProgramRow[];
+  camps: CampRow[];
+  nearbyConfigs: RegionHubConfig[];
+} | null {
+  ensureSeeded();
+  const config = getRegionHubBySlug(regionSlug);
+  if (!config) return null;
+
+  const db = getDb();
+  const today = pacificTodayIso();
+  const r = config.regionName;
+
+  const tournaments = db
+    .prepare("SELECT * FROM tournaments WHERE region = ? AND end_date >= ? ORDER BY start_date ASC")
+    .all(r, today)
+    .map((row) => plain<TournamentRow>(row));
+
+  const nearbyConfigs = config.nearbyRegions
+    .map((s) => getRegionHubBySlug(s))
+    .filter((x): x is RegionHubConfig => Boolean(x));
+
+  const nearbyRegionNames = nearbyConfigs.map((c) => c.regionName);
+  const nearbyTournaments =
+    tournaments.length < 4 && nearbyRegionNames.length > 0
+      ? db
+          .prepare(
+            `SELECT * FROM tournaments
+             WHERE region IN (${nearbyRegionNames.map(() => "?").join(",")}) AND end_date >= ?
+             ORDER BY start_date ASC LIMIT 6`
+          )
+          .all(...nearbyRegionNames, today)
+          .map((row) => plain<TournamentRow>(row))
+      : [];
+
+  const allVenues = getAllVenues();
+  const venues = allVenues.filter((v) => v.region === r);
+
+  const leagues = db
+    .prepare("SELECT * FROM leagues WHERE region = ? ORDER BY id ASC")
+    .all(r)
+    .map((row) => plain<LeagueRow>(row));
+
+  const programs = db
+    .prepare(
+      `SELECT * FROM programs
+       WHERE region = ? AND status = 'active'
+       ORDER BY
+         CASE program_type
+           WHEN 'hs_feeder_select' THEN 1
+           WHEN 'shoe_circuit_aau' THEN 2
+           WHEN 'regional_club' THEN 3
+           WHEN 'training_academy' THEN 4
+           ELSE 5
+         END,
+         name ASC`
+    )
+    .all(r)
+    .map((row) => plain<ProgramRow>(row));
+
+  const camps = db
+    .prepare("SELECT * FROM camps WHERE region = ? ORDER BY start_date ASC")
+    .all(r)
+    .map((row) => plain<CampRow>(row));
+
+  return {
+    config,
+    tournaments,
+    nearbyTournaments,
+    venues,
+    leagues,
+    programs,
+    camps,
+    nearbyConfigs,
+  };
 }

@@ -67,7 +67,9 @@ export default function TryoutsPage() {
                   </span>
                   <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-200 font-semibold">{p.genders}</span>
                 </div>
-                <h3 className="font-bold text-base text-white">{p.name}</h3>
+                <Link href={`/programs/${p.slug}`} className="group inline-block">
+                  <h3 className="font-bold text-base text-white group-hover:text-amber-300 transition">{p.name}</h3>
+                </Link>
                 <div className="text-xs text-cyan-300 font-semibold inline-flex items-center gap-1.5">
                   <Calendar className="w-3.5 h-3.5 shrink-0" />
                   {p.tryout_window}
@@ -118,7 +120,12 @@ export default function TryoutsPage() {
               className="rounded-xl bg-slate-900/75 border border-slate-800 p-3.5 flex items-center justify-between gap-3"
             >
               <div className="min-w-0">
-                <div className="font-bold text-sm text-white truncate">{p.name}</div>
+                <Link
+                  href={`/programs/${p.slug}`}
+                  className="font-bold text-sm text-white hover:text-amber-300 block truncate transition"
+                >
+                  {p.name}
+                </Link>
                 <div className="text-[11px] text-slate-400 truncate">
                   {p.circuit} · {p.genders} · Grades {p.grades}
                 </div>

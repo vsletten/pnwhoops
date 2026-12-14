@@ -115,6 +115,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   <Link href="/programs" className="text-slate-300 hover:text-white font-medium transition">
                     Clubs
                   </Link>
+                  <Link href="/regions" className="text-cyan-300 hover:text-cyan-200 font-medium transition">
+                    Regional Hubs
+                  </Link>
                 </div>
               </div>
 
