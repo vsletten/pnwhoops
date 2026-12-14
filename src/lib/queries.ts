@@ -520,9 +520,9 @@ export function getWeekendSlate(): WeekendSlate {
     venuesBySlug[v.slug] = v;
   }
 
-  // Tournaments overlapping this Fri-Mon window
+  // Tournaments overlapping this Fri-Mon window that have not already ended
   const currentMatches = allTournaments.filter(
-    (t) => t.start_date <= win.mondayIso && t.end_date >= win.fridayIso
+    (t) => t.start_date <= win.mondayIso && t.end_date >= win.fridayIso && t.end_date >= todayIso
   );
 
   let isCurrentWeekend = true;
@@ -584,7 +584,7 @@ export function getWeekendSlate(): WeekendSlate {
     windowStartIso,
     windowEndIso,
     isCurrentWeekend,
-    isGameWeekActive: win.isGameWeekActive,
+    isGameWeekActive: isCurrentWeekend && win.isGameWeekActive,
     weekendTournaments,
     nextWeekendTournaments,
     nextWeekendStartIso,
