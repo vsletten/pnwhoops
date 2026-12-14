@@ -61,9 +61,11 @@ export default function SponsorsPage() {
         {/* Live Platform Footprint */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 tabular-nums">
           <div className="glass-panel rounded-2xl p-4 text-center">
-            <div className="font-display italic font-extrabold text-3xl text-amber-400">{stats.totalTournaments}</div>
+            <div className="font-display italic font-extrabold text-3xl text-amber-400">
+              {stats.upcomingTournaments}
+            </div>
             <div className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold mt-0.5">
-              2026–27 Tournaments
+              Upcoming Events
             </div>
           </div>
           <div className="glass-panel rounded-2xl p-4 text-center">
