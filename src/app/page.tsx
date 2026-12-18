@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -14,6 +15,10 @@ import { TournamentsFinderClient } from "@/components/TournamentsFinderClient";
 import { SponsorSlot } from "@/components/SponsorSlot";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 const HERO_VENUE_ORDER = ["pacific-courts", "eastside-basketball-club", "bellevue-college", "nw-sports-hub"];
 
@@ -36,10 +41,23 @@ export default function HomePage() {
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "Organization",
+        "@id": "https://pnwhoops.ai/#organization",
+        name: "PNW Hoops",
+        url: "https://pnwhoops.ai",
+        logo: "https://pnwhoops.ai/opengraph-image",
+        areaServed: {
+          "@type": "State",
+          name: "Washington",
+        },
+      },
+      {
         "@type": "WebSite",
+        "@id": "https://pnwhoops.ai/#website",
         name: "PNW Hoops",
         alternateName: "Washington & Puget Sound Youth Basketball Hub",
         url: "https://pnwhoops.ai",
+        publisher: { "@id": "https://pnwhoops.ai/#organization" },
         description:
           "Independent directory of Washington & Puget Sound Girls and Boys youth basketball tournaments, multi-court gym guides, winter HS feeder leagues, school-break camps, and verified AAU clubs.",
       },
@@ -72,7 +90,11 @@ export default function HomePage() {
             organizer: {
               "@type": "Organization",
               name: t.operator_name,
-              ...(t.source_url ? { url: t.source_url } : {}),
+              url:
+                t.source_url ||
+                (t.operator_slug
+                  ? `https://pnwhoops.ai/programs/${t.operator_slug}`
+                  : `https://pnwhoops.ai/tournaments/${t.slug}`),
             },
             location: {
               "@type": "Place",

@@ -24,9 +24,6 @@ export const metadata: Metadata = {
     "Seattle girls AAU basketball",
     "Bellevue youth basketball tournaments",
   ],
-  alternates: {
-    canonical: "/",
-  },
   openGraph: {
     type: "website",
     locale: "en_US",
@@ -42,6 +39,12 @@ export const metadata: Metadata = {
     description:
       "Girls & Boys youth basketball tournaments, Puget Sound gym guides, ETL/WESCO feeder leagues & WA AAU clubs (Grades 3rd–12th).",
   },
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/favicon.svg", type: "image/svg+xml" },
+    ],
+  },
   robots: {
     index: true,
     follow: true,
@@ -51,6 +54,12 @@ export const metadata: Metadata = {
       "max-snippet": -1,
       "max-image-preview": "large",
     },
+  },
+  verification: {
+    ...(process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : {}),
+    ...(process.env.BING_SITE_VERIFICATION
+      ? { other: { "msvalidate.01": process.env.BING_SITE_VERIFICATION } }
+      : {}),
   },
 };
 

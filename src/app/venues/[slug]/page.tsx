@@ -36,6 +36,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       title: `${title} | PNW Hoops`,
       description,
       url: `https://pnwhoops.ai/venues/${venue.slug}`,
+      images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: `${venue.name} — PNW Hoops` }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} | PNW Hoops`,
+      description,
+      images: ["/opengraph-image"],
     },
   };
 }
@@ -118,7 +125,11 @@ export default async function VenueDetailPage({ params }: { params: Promise<{ sl
       organizer: {
         "@type": "Organization",
         name: t.operator_name,
-        ...(t.source_url ? { url: t.source_url } : {}),
+        url:
+          t.source_url ||
+          (t.operator_slug
+            ? `https://pnwhoops.ai/programs/${t.operator_slug}`
+            : `https://pnwhoops.ai/tournaments/${t.slug}`),
       },
     })),
   };
